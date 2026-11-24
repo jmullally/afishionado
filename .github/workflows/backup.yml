@@ -42,7 +42,7 @@ jobs:
           # so each dump gets up to 4 tries, 2 minutes apart, before the run fails.
           dump() {
             for try in 1 2 3 4; do
-              supabase db dump --db-url "$SUPABASE_DB_URL" "$@" && return 0
+              supabase db dump --remote="$SUPABASE_DB_URL" "$@" && return 0
               [ "$try" -lt 4 ] && echo "::warning::Dump failed (try $try of 4); retrying in 2 minutes" && sleep 120
             done
             return 1
