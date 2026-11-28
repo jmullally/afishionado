@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <>
       <h1>Privacy policy</h1>
-      <p className="text-sm text-muted">Last updated October 30, 2026</p>
+      <p className="text-sm text-muted">Last updated November 28, 2026</p>
 
       <p>
         afishionado is a small, independent tasting diary for tinned fish. This page explains what it stores about you
@@ -83,10 +83,16 @@ export default function PrivacyPage() {
         database, to suggest the tin&apos;s name. Only the barcode number is sent, never anything about you.
       </p>
 
-      <h2>Cookies</h2>
+      <h2>Cookies and storage on your device</h2>
       <p>
         The only cookies afishionado sets are the ones that keep you signed in. There are no advertising or tracking
         cookies.
+      </p>
+      <p>
+        So it works without a connection, afishionado keeps a copy of the tin catalog and a summary of your own diary
+        (which tins you&apos;ve had, your last rating, your want-to-try list) in your browser&apos;s storage on your
+        device. Check-ins you make offline, with their photos, wait there until they upload. Signing out removes the
+        catalog copy; anything not yet uploaded stays until it uploads the next time you sign in on that device.
       </p>
 
       <h2>Deleting your data</h2>
