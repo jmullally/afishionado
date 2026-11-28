@@ -5,11 +5,15 @@ import { BarcodeDetector, prepareZXingModule } from "barcode-detector/ponyfill";
 
 // The barcode reader's WebAssembly file is served from public/zxing/ (copied from
 // node_modules/zxing-wasm/dist/reader/) rather than a third-party CDN.
-prepareZXingModule({
-  overrides: {
-    locateFile: (path: string, prefix: string) => (path.endsWith(".wasm") ? "/zxing/zxing_reader.wasm" : prefix + path),
-  },
-});
+const overrides = {
+  locateFile: (path: string, prefix: string) => (path.endsWith(".wasm") ? "/zxing/zxing_reader.wasm" : prefix + path),
+};
+prepareZXingModule({ overrides });
+
+/** Loads the barcode reader now (while online), so the service worker keeps a copy for offline use. */
+export function warmUpScanner() {
+  return prepareZXingModule({ overrides, fireImmediately: true }).catch(() => {});
+}
 
 /** Full-screen camera view that reads a tin's barcode (EAN/UPC) and reports it once. */
 export function BarcodeScanner({ onDetected, onClose }: { onDetected: (code: string) => void; onClose: () => void }) {

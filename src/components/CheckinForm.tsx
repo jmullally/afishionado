@@ -7,18 +7,27 @@ import { PHOTO_BUCKET } from "@/lib/supabase/config";
 import { photoPaths } from "@/lib/photos";
 import { resizeImage } from "@/lib/resize-image";
 import { todayLocal } from "@/lib/format";
+import { announceChange, queueCheckin } from "@/lib/offline/db";
+import { isNetworkError, saveNewCheckin, sessionUserId } from "@/lib/offline/sync";
 import type { Checkin, Visibility } from "@/lib/types";
 import { StarInput } from "./StarInput";
 
-/** Creates a check-in for `productId`, or edits `existing` when given. */
+/**
+ * Creates a check-in for `productId`, or edits `existing` when given. With no connection, a new
+ * check-in is saved on the phone and uploaded later; `onQueued` runs then (default: go to /offline).
+ */
 export function CheckinForm({
   productId,
+  tinLabel = "",
   existing,
   defaultVisibility = "friends",
+  onQueued,
 }: {
   productId: string;
+  tinLabel?: string;
   existing?: Checkin;
   defaultVisibility?: Visibility;
+  onQueued?: () => void;
 }) {
   const router = useRouter();
   const [rating, setRating] = useState(existing ? Number(existing.rating) : 0);
@@ -43,71 +52,124 @@ export function CheckinForm({
     if (!rating) return setError("Tap the stars to give it a rating.");
     setSaving(true);
     setError(null);
-
-    const supabase = createClient();
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("You've been signed out. Sign in again.");
+      if (existing) await saveEdit(existing);
+      else await saveNew();
+    } catch (err) {
+      const message = (err as { message?: string } | null)?.message;
+      setError(
+        isNetworkError(err)
+          ? "You're offline. Changes to a check-in need a connection, so try again when you're back online."
+          : message || "Something went wrong saving your check-in.",
+      );
+      setSaving(false);
+    }
+  }
 
-      // A newly picked photo is stored twice: a shareable full-size copy and a small preview.
-      let uploaded: { photo_path: string; thumb_path: string } | null = null;
-      if (photo) {
-        const id = `${user.id}/${crypto.randomUUID()}`;
-        const [full, thumb] = await Promise.all([resizeImage(photo), resizeImage(photo, 800, 0.75)]);
-        uploaded = { photo_path: `${id}.jpg`, thumb_path: `${id}_thumb.jpg` };
-        const bucket = supabase.storage.from(PHOTO_BUCKET);
-        const results = await Promise.all([
-          bucket.upload(uploaded.photo_path, full, { contentType: "image/jpeg" }),
-          bucket.upload(uploaded.thumb_path, thumb, { contentType: "image/jpeg" }),
-        ]);
-        const upErr = results.find((r) => r.error)?.error;
-        if (upErr) {
-          await bucket.remove(photoPaths(uploaded));
-          throw upErr;
+  async function saveNew() {
+    const supabase = createClient();
+    const id = crypto.randomUUID();
+    // A photo is stored twice: a shareable full-size copy and a small preview.
+    const [full, thumb] = photo ? await Promise.all([resizeImage(photo), resizeImage(photo, 800, 0.75)]) : [null, null];
+    const entry = {
+      id,
+      productId,
+      rating,
+      note: note.trim() || null,
+      location: location.trim() || null,
+      triedOn,
+      visibility,
+      photo: full,
+      thumb,
+    };
+
+    try {
+      if (!navigator.onLine) throw new TypeError("offline");
+      const { data, error: userErr } = await supabase.auth.getUser();
+      if (userErr && isNetworkError(userErr)) throw userErr;
+      if (!data.user) throw new Error("You've been signed out. Sign in again.");
+      try {
+        await saveNewCheckin(supabase, data.user.id, entry);
+      } catch (err) {
+        if (!isNetworkError(err) && full) {
+          const base = `${data.user.id}/${id}`;
+          await supabase.storage.from(PHOTO_BUCKET).remove([`${base}.jpg`, `${base}_thumb.jpg`]);
         }
+        throw err;
       }
+    } catch (err) {
+      if (!isNetworkError(err)) throw err;
+      // No connection: keep it on the phone and upload it later.
+      const userId = await sessionUserId(supabase);
+      if (!userId) throw new Error("You're offline. Sign in once while you're online so check-ins can be saved for later.");
+      await queueCheckin({ ...entry, userId, tinLabel, savedAt: new Date().toISOString() }).catch(() => {
+        throw new Error("You're offline, and this browser can't save check-ins for later. Try again when you're back online.");
+      });
+      announceChange();
+      if (onQueued) onQueued();
+      // A full page load, so the service worker can serve the saved offline page.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      else window.location.href = "/offline?queued=1";
+      return;
+    }
 
-      const fields = {
+    router.push(`/checkins/${id}`);
+    router.refresh();
+  }
+
+  async function saveEdit(existing: Checkin) {
+    const supabase = createClient();
+    const {
+      data: { user },
+      error: userErr,
+    } = await supabase.auth.getUser();
+    if (userErr && isNetworkError(userErr)) throw userErr;
+    if (!user) throw new Error("You've been signed out. Sign in again.");
+
+    let uploaded: { photo_path: string; thumb_path: string } | null = null;
+    if (photo) {
+      const id = `${user.id}/${crypto.randomUUID()}`;
+      const [full, thumb] = await Promise.all([resizeImage(photo), resizeImage(photo, 800, 0.75)]);
+      uploaded = { photo_path: `${id}.jpg`, thumb_path: `${id}_thumb.jpg` };
+      const bucket = supabase.storage.from(PHOTO_BUCKET);
+      const results = await Promise.all([
+        bucket.upload(uploaded.photo_path, full, { contentType: "image/jpeg" }),
+        bucket.upload(uploaded.thumb_path, thumb, { contentType: "image/jpeg" }),
+      ]);
+      const upErr = results.find((r) => r.error)?.error;
+      if (upErr) {
+        await bucket.remove(photoPaths(uploaded));
+        throw upErr;
+      }
+    }
+
+    // Keep the saved photo unless it was removed or replaced.
+    const kept = preview && !photo ? existing : null;
+    const photoFields = uploaded ?? {
+      photo_path: kept?.photo_path ?? null,
+      thumb_path: kept?.thumb_path ?? null,
+    };
+    const { error: saveErr } = await supabase
+      .from("checkins")
+      .update({
         rating,
         note: note.trim() || null,
         location: location.trim() || null,
         tried_on: triedOn,
         visibility,
-      };
-      // When editing, keep the saved photo unless it was removed or replaced.
-      const kept = existing && preview && !photo ? existing : null;
-      const photoFields = uploaded ?? {
-        photo_path: kept?.photo_path ?? null,
-        thumb_path: kept?.thumb_path ?? null,
-      };
-      const { data, error: saveErr } = existing
-        ? await supabase
-            .from("checkins")
-            .update({ ...fields, ...photoFields })
-            .eq("id", existing.id)
-            .select("id")
-            .single()
-        : await supabase
-            .from("checkins")
-            .insert({ ...fields, ...photoFields, product_id: productId })
-            .select("id")
-            .single();
-      if (saveErr) {
-        if (uploaded) await supabase.storage.from(PHOTO_BUCKET).remove(photoPaths(uploaded));
-        throw saveErr;
-      }
-      if (existing?.photo_path && !kept) {
-        await supabase.storage.from(PHOTO_BUCKET).remove(photoPaths(existing));
-      }
-
-      router.push(`/checkins/${data.id}`);
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong saving your check-in.");
-      setSaving(false);
+        ...photoFields,
+      })
+      .eq("id", existing.id);
+    if (saveErr) {
+      if (uploaded) await supabase.storage.from(PHOTO_BUCKET).remove(photoPaths(uploaded));
+      throw saveErr;
     }
+    if (existing.photo_path && !kept) {
+      await supabase.storage.from(PHOTO_BUCKET).remove(photoPaths(existing));
+    }
+
+    router.push(`/checkins/${existing.id}`);
+    router.refresh();
   }
 
   return (

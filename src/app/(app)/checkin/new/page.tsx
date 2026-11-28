@@ -37,7 +37,11 @@ async function CheckinStep({ searchParams }: Pick<PageProps<"/checkin/new">, "se
       {product ? (
         <div className="space-y-5">
           <TinRow product={product} href="/checkin/new" />
-          <CheckinForm productId={product.id} defaultVisibility={profile?.default_visibility} />
+          <CheckinForm
+            productId={product.id}
+            tinLabel={`${product.brand.name} ${product.name}`}
+            defaultVisibility={profile?.default_visibility}
+          />
         </div>
       ) : (
         <p className="text-muted">That tin couldn&apos;t be found.</p>

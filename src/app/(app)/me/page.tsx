@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { signOut } from "@/app/actions";
 import { setDefaultVisibility, shareAllCheckins, updateDisplayName } from "@/app/social-actions";
 import { BadgeGrid } from "@/components/BadgeGrid";
 import { ExportButton } from "@/components/ExportButton";
 import { PageHeader } from "@/components/PageHeader";
+import { SignOutButton } from "@/components/SignOutButton";
 import { Stars } from "@/components/Stars";
 import { earnedBadges } from "@/lib/badges";
 import { getFriendships } from "@/lib/social";
@@ -153,9 +153,7 @@ async function MePageContent() {
         <ExportButton />
 
         <p className="text-center text-sm text-muted">{user.email}</p>
-        <form action={signOut}>
-          <button className="btn-ghost w-full">Sign out</button>
-        </form>
+        <SignOutButton />
       </div>
     </>
   );
