@@ -4,8 +4,10 @@ The apps are Capacitor shells around https://afishionado.app (see `capacitor.con
 and `.github/workflows/apps.yml`). Website deploys reach the apps without a store update; only native
 changes need a new store build.
 
-Store accounts will be under an LLC, so the stores show the company as the seller instead of your
-name. The steps marked **You** need your identity, money or a signature; the rest Claude can do.
+Store accounts are individual accounts for now, to avoid Massachusetts' $500 + $500/year LLC fees.
+Apple shows your legal name as the seller; Google lets you show "afishionado" as the developer name.
+Apps can move to an LLC later (both stores support transferring apps to another account). The steps
+marked **You** need your identity, money or a signature; the rest Claude can do.
 
 ## 1. Email (do first, takes 15 minutes)
 
@@ -17,39 +19,31 @@ name. The steps marked **You** need your identity, money or a signature; the res
    server `smtp.gmail.com`, port 587, the new Gmail address, and an
    [app password](https://myaccount.google.com/apppasswords). Replies then go out from hello@.
 
-Use `hello@afishionado.app` as the email on the LLC paperwork, the D-U-N-S record, the Apple account,
-and as the public contact on both store listings.
+Use `hello@afishionado.app` as the Apple Account email and as the public contact on both store listings.
 
-## 2. LLC and D-U-N-S (a few days to ~3 weeks)
-
-1. **You:** form an LLC (for example "afishionado LLC"). Usually your home state is simplest. Forming in
-   another state still means registering in your own. To keep your home address off public filings, use a
-   registered-agent service and its address where the state allows. Cost is typically $50–$500 plus
-   ~$50–$125 a year for the agent.
-2. **You:** get a free EIN at irs.gov (about 10 minutes online). It's needed for a business bank account
-   and tax forms. The stores don't charge anything for a free app.
-3. **You:** get a free D-U-N-S number for the LLC through
-   [Apple's D-U-N-S lookup](https://developer.apple.com/enroll/duns-lookup/). It can take up to about two
-   weeks. Use the exact legal name and address from the LLC filing. Both stores check that they match.
-4. **You:** a business phone number helps, since both stores may phone to verify, and Google shows an
-   organization's contact details publicly. A free Google Voice number on the new Gmail works.
-
-## 3. Developer accounts
+## 2. Developer accounts
 
 **Apple** ($99/year):
 
 1. **You:** create an Apple Account with `hello@afishionado.app`, with two-factor authentication.
-2. **You:** enroll at developer.apple.com/programs/enroll as an **Organization**, using the LLC's legal
-   name, D-U-N-S and website (afishionado.app). You must be able to bind the LLC legally, which as its
-   owner you can.
+2. **You:** enroll at developer.apple.com/programs/enroll as an **Individual**. The App Store shows your
+   legal name as the seller.
 
 **Google Play** ($25 once):
 
 1. **You:** sign in to play.google.com/console with the new Gmail.
-2. **You:** choose an **Organization** account, using the D-U-N-S, the LLC name and address, and the
-   phone number.
+2. **You:** choose a **Personal** account and set the developer name to "afishionado". Google verifies
+   your ID privately and shows the contact email (hello@). It doesn't show a home address for a free app
+   without in-app purchases.
+3. **Closed test first.** New personal accounts must run a closed test with at least **12 testers
+   opted in for 14 days in a row** before applying for production access. Line up 12+ friends with
+   Android phones (Jen counts). They join through an opt-in link, and Claude can write the invite.
 
-Organization accounts skip Google's "12 testers for 14 days" rule for new personal accounts.
+## 3. Moving to an LLC later (optional)
+
+Forming a Massachusetts LLC costs $500 ($520 online) plus a $500 annual report. Forming in another state
+doesn't avoid that, because MA charges the same to register an out-of-state LLC. If it's ever worth
+it, both stores let you transfer the apps to an organization account without losing ratings or users.
 
 ## 4. Connecting the builds (Claude, with your OK at each step)
 
