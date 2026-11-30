@@ -92,3 +92,20 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect("/login");
 }
+
+/** Permanently deletes the signed-in account: photos first (Storage API), then the account and everything that cascades from it. */
+export async function deleteAccount(): Promise<{ error?: string }> {
+  const { supabase, user } = await requireUser();
+  const bucket = supabase.storage.from(PHOTO_BUCKET);
+  for (;;) {
+    const { data, error } = await bucket.list(user.id, { limit: 1000 });
+    if (error) return { error: `Couldn't remove your photos: ${error.message}` };
+    if (!data.length) break;
+    const { error: removeError } = await bucket.remove(data.map((f) => `${user.id}/${f.name}`));
+    if (removeError) return { error: `Couldn't remove your photos: ${removeError.message}` };
+  }
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) return { error: `Couldn't delete your account: ${error.message}` };
+  await supabase.auth.signOut();
+  return {};
+}

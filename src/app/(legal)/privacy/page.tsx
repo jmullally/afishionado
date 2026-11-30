@@ -98,10 +98,10 @@ export default function PrivacyPage() {
       <h2>Deleting your data</h2>
       <p>
         You can delete any check-in, and its photo, from inside the app at any time, and download a copy of
-        everything from Me → Download my diary. To delete your whole account and
-        everything in it, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> from the address you signed up
-        with. We&apos;ll remove it within 30 days. Tins you added to the catalog stay in the catalog, without your name
-        attached.
+        everything from Me → Download my diary. To delete your whole account and everything in it, use Me → Delete
+        my account; it happens immediately. If you can&apos;t sign in, email{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> from the address you signed up with and we&apos;ll remove
+        it within 30 days. Tins you added to the catalog stay in the catalog, without your name attached.
       </p>
 
       <h2>Children</h2>

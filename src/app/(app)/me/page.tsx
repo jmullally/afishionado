@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { setDefaultVisibility, shareAllCheckins, updateDisplayName } from "@/app/social-actions";
 import { BadgeGrid } from "@/components/BadgeGrid";
+import { DeleteAccountButton } from "@/components/DeleteAccountButton";
 import { ExportButton } from "@/components/ExportButton";
 import { PageHeader } from "@/components/PageHeader";
 import { SignOutButton } from "@/components/SignOutButton";
@@ -154,6 +155,7 @@ async function MePageContent() {
 
         <p className="text-center text-sm text-muted">{user.email}</p>
         <SignOutButton />
+        <DeleteAccountButton />
       </div>
     </>
   );

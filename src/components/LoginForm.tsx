@@ -22,7 +22,9 @@ export function LoginForm() {
           kind: "error",
           text: "That link didn't work. It may have expired, or been opened in a different browser from the one you requested it in. Request a new one below.",
         }
-      : null,
+      : searchParams.get("deleted")
+        ? { kind: "info", text: "Your account and everything in it have been deleted." }
+        : null,
   );
 
   async function submit(e: React.FormEvent) {

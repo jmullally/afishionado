@@ -137,6 +137,15 @@ export async function clearCatalog() {
   await done(tx);
 }
 
+/** Removes everything kept offline, including check-ins waiting to upload (used when the account is deleted). */
+export async function clearEverything() {
+  const db = await open();
+  const stores = ["tins", "pending", "scans", "meta"] as const;
+  const tx = db.transaction([...stores], "readwrite");
+  for (const s of stores) tx.objectStore(s).clear();
+  await done(tx);
+}
+
 /** Lets pages show fresh counts when a check-in is queued or uploaded. */
 export const OFFLINE_CHANGED = "afishionado:offline-changed";
 export const announceChange = () => window.dispatchEvent(new Event(OFFLINE_CHANGED));
