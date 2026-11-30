@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BarcodeDetector, prepareZXingModule } from "barcode-detector/ponyfill";
+import { isNativeApp, nativeScan } from "@/lib/native";
 
 // The barcode reader's WebAssembly file is served from public/zxing/ (copied from
 // node_modules/zxing-wasm/dist/reader/) rather than a third-party CDN.
@@ -20,8 +21,29 @@ export function BarcodeScanner({ onDetected, onClose }: { onDetected: (code: str
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
+  // In the store app, the phone's own scanner opens first; the camera view below is the fallback.
+  const [mode, setMode] = useState<"native" | "web">(() => (isNativeApp() ? "native" : "web"));
+  const callbacks = useRef({ onDetected, onClose });
+  useEffect(() => {
+    callbacks.current = { onDetected, onClose };
+  });
 
   useEffect(() => {
+    if (mode !== "native") return;
+    let active = true;
+    nativeScan().then((result) => {
+      if (!active) return;
+      if ("code" in result) callbacks.current.onDetected(result.code);
+      else if ("canceled" in result) callbacks.current.onClose();
+      else setMode("web");
+    });
+    return () => {
+      active = false;
+    };
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode !== "web") return;
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
@@ -62,7 +84,7 @@ export function BarcodeScanner({ onDetected, onClose }: { onDetected: (code: str
       if (timer) clearTimeout(timer);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [onDetected]);
+  }, [onDetected, mode]);
 
   const digits = typed.replace(/\D/g, "");
 

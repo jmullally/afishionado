@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isNativeApp, nativeShareLink } from "@/lib/native";
 
 /** Your personal link: friends who open it (and sign up if needed) can add you in one tap. */
 export function InviteLink({ url }: { url: string }) {
@@ -8,6 +9,14 @@ export function InviteLink({ url }: { url: string }) {
 
   async function share() {
     const data = { title: "Add me on afishionado", text: "I'm logging tinned fish on afishionado. Add me as a friend:", url };
+    if (isNativeApp()) {
+      try {
+        await nativeShareLink(data);
+        return;
+      } catch {
+        // Fall back to copying the link.
+      }
+    }
     if (navigator.share) {
       try {
         await navigator.share(data);

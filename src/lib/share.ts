@@ -1,3 +1,5 @@
+import { isNativeApp, nativeShareFile } from "@/lib/native";
+
 /**
  * Opens the iOS/Android share sheet with `file` attached (Save Image, Instagram, Messages…),
  * or downloads it on browsers without file sharing. Must be called directly from a tap:
@@ -5,6 +7,7 @@
  * Returns an error message, or null on success or when the user dismisses the sheet.
  */
 export async function shareFile(file: File, title: string, text: string): Promise<string | null> {
+  if (isNativeApp()) return nativeShareFile(file, file.name, title, text);
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title, text });

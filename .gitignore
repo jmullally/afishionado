@@ -40,3 +40,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# app signing keys and store credentials never go in this public repo
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision

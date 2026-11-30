@@ -5,6 +5,7 @@ import { zipSync, strToU8 } from "fflate";
 import { createClient } from "@/lib/supabase/client";
 import { PHOTO_BUCKET } from "@/lib/supabase/config";
 import { CHECKIN_SELECT, type Checkin, type Product } from "@/lib/types";
+import { isNativeApp, nativeShareFile } from "@/lib/native";
 
 const csvCell = (v: unknown) => {
   const s = v == null ? "" : String(v);
@@ -90,10 +91,18 @@ export function ExportButton() {
       setStatus("Packing it up…");
       // Photos are already JPEG-compressed, so store rather than deflate them.
       const zip = zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, [v, { level: k.endsWith(".jpg") ? 0 : 6 }]])));
-      const href = URL.createObjectURL(new Blob([zip as BlobPart], { type: "application/zip" }));
-      const a = Object.assign(document.createElement("a"), { href, download: `afishionado-diary-${new Date().toISOString().slice(0, 10)}.zip` });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(href), 10_000);
+      const blob = new Blob([zip as BlobPart], { type: "application/zip" });
+      const filename = `afishionado-diary-${new Date().toISOString().slice(0, 10)}.zip`;
+      if (isNativeApp()) {
+        // The app can't download files itself; the share sheet offers Save to Files / Drive.
+        const error = await nativeShareFile(blob, filename, "Your afishionado diary");
+        if (error) throw new Error(error);
+      } else {
+        const href = URL.createObjectURL(blob);
+        const a = Object.assign(document.createElement("a"), { href, download: filename });
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(href), 10_000);
+      }
       setStatus(`Done: ${rows.length} check-ins and ${photoNames.size} photos.`);
     } catch (err) {
       setStatus(err instanceof Error ? `Export failed: ${err.message}` : "Export failed.");
