@@ -1,13 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { addTin, type AddTinState } from "@/app/actions";
-import { PACKINGS, SPECIES } from "@/lib/types";
+import { kindsFor, PACKINGS, SPECIES } from "@/lib/types";
 
 export type AddTinDefaults = { name: string; brand: string; sizeG: string; barcode: string };
 
 export function AddTinForm({ brands, defaults }: { brands: string[]; defaults: AddTinDefaults }) {
   const [state, formAction, pending] = useActionState<AddTinState, FormData>(addTin, {});
+  const [species, setSpecies] = useState("");
+  const [kind, setKind] = useState("");
+  const [packings, setPackings] = useState<string[]>([]);
+  const kinds = kindsFor(species);
+  const togglePacking = (p: string) => setPackings((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
 
   return (
     <form action={formAction} className="space-y-4">
@@ -43,7 +48,16 @@ export function AddTinForm({ brands, defaults }: { brands: string[]; defaults: A
       <div className="grid grid-cols-2 gap-3">
         <label className="block space-y-1.5">
           <span className="text-sm font-semibold">Fish</span>
-          <select name="species" required className="field capitalize" defaultValue="">
+          <select
+            name="species"
+            required
+            className="field capitalize"
+            value={species}
+            onChange={(e) => {
+              setSpecies(e.target.value);
+              setKind("");
+            }}
+          >
             <option value="" disabled>
               Choose…
             </option>
@@ -55,17 +69,42 @@ export function AddTinForm({ brands, defaults }: { brands: string[]; defaults: A
           </select>
         </label>
         <label className="block space-y-1.5">
-          <span className="text-sm font-semibold">Packed in</span>
-          <select name="packing" className="field capitalize" defaultValue="">
-            <option value="">—</option>
-            {PACKINGS.map((p) => (
-              <option key={p} value={p}>
-                {p}
+          <span className="text-sm font-semibold">
+            Kind <span className="font-normal text-muted">(optional)</span>
+          </span>
+          <select
+            name="subspecies"
+            className="field capitalize"
+            value={kind}
+            onChange={(e) => setKind(e.target.value)}
+            disabled={!kinds.length}
+          >
+            <option value="">{kinds.length ? "Not sure" : "—"}</option>
+            {kinds.map((k) => (
+              <option key={k} value={k}>
+                {k}
               </option>
             ))}
           </select>
         </label>
       </div>
+
+      <fieldset className="space-y-1.5">
+        <legend className="text-sm font-semibold">
+          Packed in <span className="font-normal text-muted">(pick all that apply)</span>
+        </legend>
+        <div className="flex flex-wrap gap-2 pt-1.5">
+          {PACKINGS.map((p) => {
+            const on = packings.includes(p);
+            return (
+              <label key={p} className="chip cursor-pointer select-none has-focus-visible:ring-2 has-focus-visible:ring-sea/40" data-active={on}>
+                <input type="checkbox" name="packings" value={p} checked={on} onChange={() => togglePacking(p)} className="sr-only" />
+                {p}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
 
       <label className="block space-y-1.5">
         <span className="text-sm font-semibold">

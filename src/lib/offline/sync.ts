@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { packingsOf } from "@/lib/fish";
 import { PHOTO_BUCKET } from "@/lib/supabase/config";
 import type { Visibility } from "@/lib/types";
 import {
@@ -142,6 +143,8 @@ export async function refreshCatalog(supabase: SupabaseClient, userId: string) {
     id: string;
     name: string;
     species: string;
+    subspecies: string | null;
+    packings: string[] | null;
     packing: string | null;
     barcode: string | null;
     brand: { name: string } | null;
@@ -150,7 +153,7 @@ export async function refreshCatalog(supabase: SupabaseClient, userId: string) {
 
   const [products, mine, wanted, profile] = await Promise.all([
     fetchAll<ProductRow>((a, b) =>
-      supabase.from("products").select("id, name, species, packing, barcode, brand:brands(name)").order("id").range(a, b),
+      supabase.from("products").select("id, name, species, subspecies, packings, packing, barcode, brand:brands(name)").order("id").range(a, b),
     ),
     fetchAll<MineRow>((a, b) =>
       supabase
@@ -185,7 +188,8 @@ export async function refreshCatalog(supabase: SupabaseClient, userId: string) {
       name: p.name,
       brand: p.brand?.name ?? "",
       species: p.species,
-      packing: p.packing,
+      subspecies: p.subspecies,
+      packings: [...packingsOf(p)],
       barcode: p.barcode,
       count: h?.count ?? 0,
       lastRating: h?.lastRating ?? null,

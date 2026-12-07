@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { normalizeBarcode } from "@/lib/barcode";
 import { photoPaths } from "@/lib/photos";
 import { PHOTO_BUCKET } from "@/lib/supabase/config";
+import { kindsFor, PACKINGS } from "@/lib/types";
 
 export async function toggleWishlist(productId: string, saved: boolean) {
   const { supabase, user } = await requireUser();
@@ -43,7 +44,12 @@ export async function addTin(_prev: AddTinState, form: FormData): Promise<AddTin
   const brandName = String(form.get("brand") ?? "").trim();
   const name = String(form.get("name") ?? "").trim();
   const species = String(form.get("species") ?? "").trim();
-  const packing = String(form.get("packing") ?? "").trim() || null;
+  const kind = String(form.get("subspecies") ?? "").trim();
+  const subspecies = kindsFor(species).includes(kind) ? kind : null;
+  // Checkboxes: keep known options only, in the list's order. The database copies the first into
+  // the older single `packing` column.
+  const picked = new Set(form.getAll("packings").map((v) => String(v).trim()));
+  const packings = PACKINGS.filter((p) => picked.has(p));
   const sizeRaw = Number(form.get("size_g"));
   const size_g = Number.isFinite(sizeRaw) && sizeRaw > 0 ? Math.round(sizeRaw) : null;
   const barcode = normalizeBarcode(String(form.get("barcode") ?? ""));
@@ -63,7 +69,7 @@ export async function addTin(_prev: AddTinState, form: FormData): Promise<AddTin
 
   const { data: product, error } = await supabase
     .from("products")
-    .insert({ brand_id: brand.id, name, species, packing, size_g, barcode, created_by: user.id })
+    .insert({ brand_id: brand.id, name, species, subspecies, packings, size_g, barcode, created_by: user.id })
     .select("id")
     .single();
   if (error) {

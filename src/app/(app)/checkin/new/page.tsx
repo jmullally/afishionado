@@ -18,6 +18,7 @@ async function CheckinStep({ searchParams }: Pick<PageProps<"/checkin/new">, "se
         <TinSearch
           q={typeof sp.q === "string" ? sp.q : ""}
           species={typeof sp.species === "string" ? sp.species : ""}
+          kind={typeof sp.kind === "string" ? sp.kind : ""}
           basePath="/checkin/new"
           mode="checkin"
         />

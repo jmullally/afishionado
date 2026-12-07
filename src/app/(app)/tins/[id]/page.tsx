@@ -6,6 +6,7 @@ import { TinMark } from "@/components/Logo";
 import { PageHeader } from "@/components/PageHeader";
 import { Stars } from "@/components/Stars";
 import { WishlistButton } from "@/components/WishlistButton";
+import { fishSummary } from "@/lib/fish";
 import { withPhotoUrls } from "@/lib/photos";
 import { requireUser } from "@/lib/supabase/server";
 import { CHECKIN_SELECT, PRODUCT_SELECT, type Checkin, type Product } from "@/lib/types";
@@ -44,8 +45,7 @@ async function TinPageContent({ params }: Pick<PageProps<"/tins/[id]">, "params"
             </p>
             <h1 className="font-display text-2xl font-bold leading-tight">{product.name}</h1>
             <p className="text-sm capitalize text-muted">
-              {product.species}
-              {product.packing ? ` · ${product.packing}` : ""}
+              {fishSummary(product)}
               {product.size_g ? ` · ${product.size_g} g` : ""}
             </p>
           </div>

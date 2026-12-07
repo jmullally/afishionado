@@ -1,3 +1,4 @@
+import { packingsOf } from "./fish";
 import type { Checkin } from "./types";
 
 export type Badge = { id: string; icon: string; name: string; description: string };
@@ -8,6 +9,7 @@ const count = (c: Checkin[], pred: (x: Checkin) => boolean) => c.filter(pred).le
 const distinct = (c: Checkin[], key: (x: Checkin) => string | null | undefined) =>
   new Set(c.map(key).filter(Boolean)).size;
 const species = (s: string) => (x: Checkin) => x.product.species === s;
+const packedIn = (p: string) => (x: Checkin) => packingsOf(x.product).includes(p);
 
 /** Badges are worked out from a diary's check-ins each time, so nothing extra is stored. */
 const RULES: Rule[] = [
@@ -36,9 +38,9 @@ const RULES: Rule[] = [
     description: "Tried octopus or squid",
     earned: (c) => c.some((x) => ["octopus", "squid"].includes(x.product.species)),
   },
-  { id: "ink", icon: "🖋️", name: "Ink Blot", description: "Tried something in squid ink", earned: (c) => c.some((x) => x.product.packing === "ink") },
-  { id: "spicy", icon: "🌶️", name: "Feeling Hot", description: "3 spicy tins", earned: (c) => count(c, (x) => x.product.packing === "spicy") >= 3 },
-  { id: "smoked", icon: "🔥", name: "Smoke Signals", description: "3 smoked tins", earned: (c) => count(c, (x) => x.product.packing === "smoked") >= 3 },
+  { id: "ink", icon: "🖋️", name: "Ink Blot", description: "Tried something in squid ink", earned: (c) => c.some(packedIn("ink")) },
+  { id: "spicy", icon: "🌶️", name: "Feeling Hot", description: "3 spicy tins", earned: (c) => count(c, packedIn("spicy")) >= 3 },
+  { id: "smoked", icon: "🔥", name: "Smoke Signals", description: "3 smoked tins", earned: (c) => count(c, packedIn("smoked")) >= 3 },
   {
     id: "passport",
     icon: "🌍",
