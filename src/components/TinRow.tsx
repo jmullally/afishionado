@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fishSummary } from "@/lib/fish";
 import type { Product } from "@/lib/types";
 import { TinMark } from "./Logo";
 
@@ -13,8 +14,7 @@ export function TinRow({ product, href }: { product: Product; href?: string }) {
         <p className="truncate text-xs font-semibold uppercase tracking-wide text-sea">{product.brand.name}</p>
         <p className="truncate font-semibold">{product.name}</p>
         <p className="truncate text-sm capitalize text-muted">
-          {product.species}
-          {product.packing ? ` · ${product.packing}` : ""}
+          {fishSummary(product)}
           {product.status === "pending" ? " · added by you" : ""}
         </p>
       </div>

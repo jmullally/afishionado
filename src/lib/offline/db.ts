@@ -11,7 +11,11 @@ export type OfflineTin = {
   name: string;
   brand: string;
   species: string;
-  packing: string | null;
+  /** Missing on catalogs saved before kinds existed; they fill in at the next refresh. */
+  subspecies?: string | null;
+  packings?: string[];
+  /** Older single packed-in value, only on catalogs saved before multi-select. Read packingsOf(). */
+  packing?: string | null;
   barcode: string | null;
   count: number;
   lastRating: number | null;

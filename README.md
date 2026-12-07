@@ -9,7 +9,8 @@ Log a tin, rate it with half-stars, add tasting notes and a photo, and keep a "w
 ## Features (v1)
 
 - Email/password accounts
-- Catalog of 40 starter tins, searchable by brand, name or fish, with species filters
+- Catalog of 40 starter tins, searchable by brand, name, fish or kind, with filters by fish and then kind (e.g. tuna, then albacore)
+- Each tin has its fish, an optional kind, and everything it is packed in (pick several, e.g. olive oil + tomato sauce + spicy)
 - Add a missing tin (it goes straight into the catalog)
 - Check-ins: half-star rating, notes, photo, where you ate it, and the date
 - Tin pages with your ratings plus the community average
@@ -24,7 +25,7 @@ Check-ins are private to each user. Social features are intentionally left out o
 ### 1. Supabase project
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, then paste and run `supabase/migrations/0001_init.sql`.
+2. Open **SQL Editor**, then paste and run each file in `supabase/migrations/` in order (`0001_init.sql`, `0002_…`, and so on).
 3. Run `supabase/seed.sql` the same way to load the starter catalog.
 4. Under **Authentication → Sign In / Providers → Email**, either keep **Confirm email** on (users get a link) or turn it off so sign-up is instant. Turning it off is easiest for a private hobby app.
 5. Under **Authentication → URL Configuration**, set **Site URL** and the redirect URLs (see Deploy below).

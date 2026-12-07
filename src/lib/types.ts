@@ -9,6 +9,11 @@ export type Product = {
   brand_id: string;
   name: string;
   species: string;
+  /** A kind within the fish, e.g. albacore for tuna. Null when unknown. See SUBSPECIES. */
+  subspecies: string | null;
+  /** Everything the tin is packed in, e.g. ["olive oil", "tomato sauce", "spicy"]. */
+  packings: string[];
+  /** Older single packed-in value, kept in step with packings[0] by the database. Read packingsOf() instead. */
   packing: string | null;
   size_g: number | null;
   barcode: string | null;
@@ -60,6 +65,30 @@ export const SPECIES = [
   "squid",
   "other",
 ] as const;
+
+export type Species = (typeof SPECIES)[number];
+
+/**
+ * Starter list of kinds for each fish, shown once the fish is chosen. Optional when adding a tin.
+ * A fish with no list here (cockles, other) just has no kind. Keep in step with the name matching
+ * in supabase/migrations/0006_subspecies_and_packings.sql if you rename one.
+ */
+export const SUBSPECIES: Readonly<Record<string, readonly string[]>> = {
+  sardines: ["european", "brisling", "pacific", "sardinella"],
+  mackerel: ["atlantic", "chub", "spanish", "king", "horse"],
+  anchovies: ["cantabrian", "mediterranean", "white", "peruvian", "argentine"],
+  tuna: ["albacore", "yellowfin", "skipjack", "bluefin", "bigeye", "tongol"],
+  salmon: ["sockeye", "pink", "coho", "king", "chum", "atlantic"],
+  trout: ["rainbow", "steelhead", "brown"],
+  herring: ["atlantic", "baltic", "pacific"],
+  mussels: ["blue", "mediterranean", "green-lipped"],
+  clams: ["razor", "carpet", "manila", "surf", "baby"],
+  oysters: ["pacific", "eastern", "flat"],
+  octopus: ["common", "baby"],
+  squid: ["common", "baby"],
+} satisfies Partial<Record<Species, readonly string[]>>;
+
+export const kindsFor = (species: string): readonly string[] => SUBSPECIES[species] ?? [];
 
 export const PACKINGS = [
   "olive oil",

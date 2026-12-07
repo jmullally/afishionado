@@ -4,6 +4,7 @@ import { useState } from "react";
 import { zipSync, strToU8 } from "fflate";
 import { createClient } from "@/lib/supabase/client";
 import { PHOTO_BUCKET } from "@/lib/supabase/config";
+import { packingsOf } from "@/lib/fish";
 import { CHECKIN_SELECT, type Checkin, type Product } from "@/lib/types";
 import { isNativeApp, nativeShareFile } from "@/lib/native";
 
@@ -55,7 +56,7 @@ export function ExportButton() {
         photoNames.set(c.id, name);
       }
 
-      const header = ["date", "brand", "tin", "fish", "packing", "rating", "notes", "where", "photo"];
+      const header = ["date", "brand", "tin", "fish", "kind", "packing", "rating", "notes", "where", "photo"];
       const csv = [
         header.join(","),
         ...rows.map((c) =>
@@ -64,7 +65,8 @@ export function ExportButton() {
             c.product.brand.name,
             c.product.name,
             c.product.species,
-            c.product.packing,
+            c.product.subspecies,
+            packingsOf(c.product).join("; "),
             Number(c.rating),
             c.note,
             c.location,

@@ -8,6 +8,7 @@ import { Wordmark } from "@/components/Logo";
 import { Stars } from "@/components/Stars";
 import { registerServiceWorker } from "@/components/OfflineSync";
 import { barcodeVariants, normalizeBarcode } from "@/lib/barcode";
+import { fishLabel, fishSummary, packingsOf } from "@/lib/fish";
 import { formatDate } from "@/lib/format";
 import {
   announceChange,
@@ -103,7 +104,10 @@ export function OfflineApp() {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return [];
     return tins
-      .filter((t) => words.every((w) => `${t.brand} ${t.name} ${t.species} ${t.packing ?? ""}`.toLowerCase().includes(w)))
+      .filter((t) => {
+        const text = `${t.brand} ${t.name} ${fishLabel(t)} ${packingsOf(t).join(" ")}`.toLowerCase();
+        return words.every((w) => text.includes(w));
+      })
       .slice(0, 30);
   }, [q, tins]);
 
@@ -336,7 +340,7 @@ function TinHeading({ tin }: { tin: OfflineTin }) {
     <div>
       <p className="text-xs font-semibold uppercase tracking-wide text-sea">{tin.brand}</p>
       <h1 className="font-display text-2xl font-bold leading-tight">{tin.name}</h1>
-      <p className="mt-1 text-sm capitalize text-muted">{[tin.species, tin.packing].filter(Boolean).join(" · ")}</p>
+      <p className="mt-1 text-sm capitalize text-muted">{fishSummary(tin)}</p>
     </div>
   );
 }
