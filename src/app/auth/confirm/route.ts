@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNextPath } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -16,8 +17,7 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
     if (!error) {
-      const destination = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
-      return NextResponse.redirect(new URL(destination, request.url));
+      return NextResponse.redirect(new URL(safeNextPath(next), request.url));
     }
   }
   return NextResponse.redirect(new URL("/login?error=link", request.url));
