@@ -44,8 +44,10 @@ export function OfflineSync() {
     const count = async () => {
       try {
         const [pending, saved, meta] = await Promise.all([getPending(), getScans(), getMeta()]);
-        setWaiting(pending.length);
-        setScans(saved.filter((s) => !meta || s.userId === meta.userId));
+        // Only the signed-in person's own: someone else may have used this phone before.
+        const mine = (userId: string) => !meta || userId === meta.userId;
+        setWaiting(pending.filter((p) => mine(p.userId)).length);
+        setScans(saved.filter((s) => mine(s.userId)));
       } catch {
         // No offline storage in this browser.
       }
