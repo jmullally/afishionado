@@ -54,8 +54,10 @@ export function OfflineApp() {
       const [m, t, p, s] = await Promise.all([getMeta(), getTins(), getPending(), getScans()]);
       setMeta(m);
       setTins(t);
-      setPending(p.sort((a, b) => b.savedAt.localeCompare(a.savedAt)));
-      setScans(s.filter((x) => !m || x.userId === m.userId));
+      // Only the saved person's own: someone else may have used this phone before.
+      const mine = (userId: string) => !m || userId === m.userId;
+      setPending(p.filter((x) => mine(x.userId)).sort((a, b) => b.savedAt.localeCompare(a.savedAt)));
+      setScans(s.filter((x) => mine(x.userId)));
     } catch {
       // No offline storage (e.g. a private window); the page explains below.
     }

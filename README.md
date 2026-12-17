@@ -25,7 +25,7 @@ Check-ins are private to each user. Social features are intentionally left out o
 ### 1. Supabase project
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, then paste and run each file in `supabase/migrations/` in order (`0001_init.sql`, `0002_…`, and so on).
+2. Open **SQL Editor**, then paste and run each file in `supabase/migrations/` in order (`0001_init.sql`, `0002_…`, and so on, through `0007_social_policy_fixes.sql`).
 3. Run `supabase/seed.sql` the same way to load the starter catalog.
 4. Under **Authentication → Sign In / Providers → Email**, either keep **Confirm email** on (users get a link) or turn it off so sign-up is instant. Turning it off is easiest for a private hobby app.
 5. Under **Authentication → URL Configuration**, set **Site URL** and the redirect URLs (see Deploy below).
@@ -64,6 +64,20 @@ How it was set up, in case you need to redo it:
 3. Tap the **Share** button (the square with an arrow), scroll down, and tap **Add to Home Screen**, then **Add**.
 4. Open it from the new tin icon. It runs full-screen like a native app, and stays signed in.
 
+## Spec and tests
+
+`docs/spec/` describes what the app does, area by area, as numbered requirements (start at
+[docs/spec/README.md](docs/spec/README.md)). `tests/` checks each requirement:
+
+```bash
+npm test           # all tests
+npm run typecheck  # route types + tsc
+npm run lint
+```
+
+The database tests run the real migrations in PGlite (in-process Postgres), so row-level security
+is tested for real. GitHub Actions runs lint, typecheck and tests on every push.
+
 ## Project layout
 
 ```
@@ -73,7 +87,9 @@ src/app/actions.ts    server actions (wishlist, add tin, delete check-in, sign o
 src/components/       UI pieces (CheckinForm, StarInput, SharePhotoButton, …)
 src/lib/supabase/     browser + server clients
 src/proxy.ts          session refresh + sign-in gate
-supabase/             schema migration + seed catalog
+supabase/             schema migrations + seed catalog
+docs/spec/            the specification (numbered requirements)
+tests/                Vitest tests, one folder per spec area
 scripts/make-icons.mjs  regenerates PWA / Home Screen icons
 ```
 

@@ -38,6 +38,9 @@ export function CheckinForm({
   const [photo, setPhoto] = useState<File | null>(null);
   // Starts as the saved photo's signed URL; replaced by a local object URL when a new photo is picked.
   const [preview, setPreview] = useState<string | null>(existing?.photo_url ?? null);
+  // Set when the person takes the photo off; until then an edit keeps the saved one, even if its
+  // signed URL failed to load and there's nothing to preview.
+  const [photoRemoved, setPhotoRemoved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,6 +48,7 @@ export function CheckinForm({
     if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview);
     setPhoto(file);
     setPreview(file ? URL.createObjectURL(file) : null);
+    if (!file && preview) setPhotoRemoved(true);
   }
 
   async function submit(e: React.FormEvent) {
@@ -58,7 +62,8 @@ export function CheckinForm({
     } catch (err) {
       const message = (err as { message?: string } | null)?.message;
       setError(
-        isNetworkError(err)
+        // New check-ins handle the offline case themselves (queued, or a specific message).
+        existing && isNetworkError(err)
           ? "You're offline. Changes to a check-in need a connection, so try again when you're back online."
           : message || "Something went wrong saving your check-in.",
       );
@@ -144,7 +149,7 @@ export function CheckinForm({
     }
 
     // Keep the saved photo unless it was removed or replaced.
-    const kept = preview && !photo ? existing : null;
+    const kept = !photo && !photoRemoved ? existing : null;
     const photoFields = uploaded ?? {
       photo_path: kept?.photo_path ?? null,
       thumb_path: kept?.thumb_path ?? null,
