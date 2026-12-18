@@ -30,6 +30,11 @@ concurrency:
   group: apps-${{ github.ref }}
   cancel-in-progress: true
 
+# bash -eo pipefail, so `xcodebuild … | tail` fails the step when the build fails.
+defaults:
+  run:
+    shell: bash
+
 env:
   APP_BUILD_NUMBER: ${{ github.run_number }}
 
@@ -43,7 +48,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24 # Capacitor CLI 9 needs Node 24
           cache: npm
       - uses: actions/setup-java@v5
         with:
@@ -82,7 +87,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24 # Capacitor CLI 9 needs Node 24
           cache: npm
       - run: npm ci
       - run: npx cap sync ios

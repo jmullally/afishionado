@@ -2,23 +2,28 @@
 
 A tasting diary for tinned fish. Like Untappd, but for sardines.
 
-Log a tin, rate it with half-stars, add tasting notes and a photo, and keep a "want to try" list. Photos are saved privately and can be shared or saved to the camera roll at any time.
+Log a tin, rate it with half-stars, add tasting notes and a photo, and keep a "want to try" list. Share check-ins with friends, toast theirs, and earn badges along the way. It works offline too: scan or search a tin in the shop, check in, and it uploads when you're back online.
 
-**Stack:** Next.js 16 (App Router), Tailwind CSS 4, Supabase (Postgres, auth, storage). It is an installable web app (PWA) for the iPhone Home Screen. Later it can be wrapped for the App Store with Capacitor or rebuilt with Expo.
+**Stack:** Next.js 16 (App Router), Tailwind CSS 4, Supabase (Postgres, auth, storage). It is an installable web app (PWA), and the App Store and Google Play apps are Capacitor shells around the live site (see [docs/store-launch.md](docs/store-launch.md)).
 
-## Features (v1)
+## Features
 
-- Email/password accounts
+- Email/password accounts, with password reset by email
 - Catalog of 40 starter tins, searchable by brand, name, fish or kind, with filters by fish and then kind (e.g. tuna, then albacore)
 - Each tin has its fish, an optional kind, and everything it is packed in (pick several, e.g. olive oil + tomato sauce + spicy)
 - Add a missing tin (it goes straight into the catalog)
-- Check-ins: half-star rating, notes, photo, where you ate it, and the date
+- Barcode scanning: scan a tin to find it (or look it up on Open Food Facts), and link a barcode to a catalog tin
+- Check-ins: half-star rating, notes, photo, where you ate it, and the date, editable afterwards
 - Tin pages with your ratings plus the community average
-- Photo gallery with a **Share or save photo** button, which opens the iOS share sheet
+- Photo gallery, a **Share or save photo** button (the phone's share sheet) and share cards for a check-in
 - "Want to try" wishlist
-- Profile stats: check-in count, top tins, and a breakdown by fish
+- Profile stats (check-in count, top tins, a breakdown by fish) and badges
+- Friends: add by email or invite link, a friends feed, toasts on check-ins, mutual friends; each check-in is "Friends" or "Only me"
+- Block people and report check-ins
+- Offline mode: the catalog and your history are saved on the phone, and check-ins made offline upload later
+- Download your diary (with photos) as a zip, and delete your account from inside the app
 
-Check-ins are private to each user. Social features are intentionally left out of v1.
+Check-ins are only visible to you, or to your accepted friends when you share them. Nothing is public.
 
 ## Setup
 
@@ -81,20 +86,25 @@ is tested for real. GitHub Actions runs lint, typecheck and tests on every push.
 ## Project layout
 
 ```
-src/app/(app)/        signed-in screens (diary, tins, check-in, photos, me, wishlist)
+src/app/(app)/        signed-in screens (diary, tins, check-in, scan, photos, me, wishlist, friends)
 src/app/login         sign in / sign up
-src/app/actions.ts    server actions (wishlist, add tin, delete check-in, sign out)
+src/app/actions.ts    server actions (wishlist, add tin, barcodes, delete check-in, sign out, delete account)
+src/app/social-actions.ts  friends, blocks, toasts, reports
+src/app/offline       the page that works with no connection
 src/components/       UI pieces (CheckinForm, StarInput, SharePhotoButton, …)
 src/lib/supabase/     browser + server clients
+src/lib/offline/      on-phone catalog and upload queue (IndexedDB)
+public/sw.js          service worker (offline page and assets)
 src/proxy.ts          session refresh + sign-in gate
 supabase/             schema migrations + seed catalog
 docs/spec/            the specification (numbered requirements)
 tests/                Vitest tests, one folder per spec area
 scripts/make-icons.mjs  regenerates PWA / Home Screen icons
+android/, ios/        Capacitor store apps (built by .github/workflows/apps.yml)
 ```
 
 ## Toward a public launch
 
-- **Moderation:** change `products.status` to default to `'pending'`, then approve new tins in the Supabase table editor or build an admin screen. Add reporting and blocking before enabling any public user content. The App Store requires these.
-- **Native iOS app:** wrap with Capacitor, or port the screens to Expo. If you add Google sign-in, App Store rules also require Sign in with Apple.
-- **Ideas for later:** barcode scanning (Open Food Facts has EAN data for many tins), friends and a feed, badges, and where-to-buy.
+- **Moderation:** new tins go straight into the catalog (`products.status` defaults to `'approved'`). Change the default to `'pending'`, then approve tins in the Supabase table editor or build an admin screen. Reports land in the `reports` table, and there's no screen to review them yet.
+- **Store apps:** see [docs/store-launch.md](docs/store-launch.md). If you add Google sign-in, App Store rules also require Sign in with Apple.
+- **Ideas for later:** where-to-buy.
