@@ -83,7 +83,7 @@ select b.id, p.name, p.species, p.subspecies, p.packings, p.size_g,
             then null else p.barcode end
 from (values
   ('Henry & Lisa''s', 'Wild Sardines in Spring Water', 'sardines', null, array['water'], 120, '812410000590'),
-  ('Ekone', 'Smoked Oysters Original', 'oysters', null, array['smoked'], 85, '747094200014'),
+  ('Ekone', 'Smoked Oysters Original', 'oysters', 'pacific', array['smoked', 'sunflower oil'], 85, '747094200014'),
   ('Da Morgada', 'Stuffed Calamari', 'squid', null, array['sunflower oil'], 120, '5606286416129'),
   ('Matiz', 'Giant Calamari with White Beans & Paprika', 'squid', null, array['other'], 115, '832924005348'),
   ('Callipo', 'Light Tuna in Olive Oil', 'tuna', null, array['olive oil'], 160, null) -- size estimated from a photo; the tin doesn't say
@@ -108,3 +108,11 @@ update public.products x
   join public.brands b on lower(b.name) = lower(v.brand)
  where x.brand_id = b.id and lower(x.name) = lower(v.name)
    and ((x.size_g is null and v.size_g is not null) or (x.barcode is null and v.barcode is not null));
+
+-- Ekone's box says Pacific oysters in sunflower oil. Corrects the row as first added (kind unknown,
+-- packed in smoked only), and leaves it alone if it has been edited since.
+update public.products x
+   set subspecies = 'pacific', packings = array['smoked', 'sunflower oil']
+  from public.brands b
+ where b.id = x.brand_id and lower(b.name) = 'ekone' and lower(x.name) = 'smoked oysters original'
+   and x.subspecies is null and x.packings = array['smoked'];

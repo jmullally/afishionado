@@ -264,7 +264,7 @@ describe("§15 seed catalog", () => {
       "Henry & Lisa's": "812410000590",
     });
     expect(rows.find((r) => r.brand === "Callipo")).toMatchObject({ species: "tuna", size_g: 160, barcode: null });
-    expect(rows.find((r) => r.brand === "Ekone")).toMatchObject({ species: "oysters", packings: ["smoked"], size_g: 85 });
+    expect(rows.find((r) => r.brand === "Ekone")).toMatchObject({ species: "oysters", subspecies: "pacific", packings: ["smoked", "sunflower oil"], packing: "smoked", size_g: 85 });
     await fresh.close();
   });
 
