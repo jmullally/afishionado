@@ -82,22 +82,29 @@ select b.id, p.name, p.species, p.subspecies, p.packings, p.size_g,
        case when exists (select 1 from public.products x where x.barcode in (p.barcode, '0' || p.barcode))
             then null else p.barcode end
 from (values
-  ('Henry & Lisa''s', 'Wild Sardines in Spring Water', 'sardines', null, array['water'], 120, null),
+  ('Henry & Lisa''s', 'Wild Sardines in Spring Water', 'sardines', null, array['water'], 120, '812410000590'),
   ('Ekone', 'Smoked Oysters Original', 'oysters', null, array['smoked'], 85, '747094200014'),
   ('Da Morgada', 'Stuffed Calamari', 'squid', null, array['sunflower oil'], 120, '5606286416129'),
   ('Matiz', 'Giant Calamari with White Beans & Paprika', 'squid', null, array['other'], 115, '832924005348'),
-  ('Callipo', 'Light Tuna in Olive Oil', 'tuna', null, array['olive oil'], null, null)
+  ('Callipo', 'Light Tuna in Olive Oil', 'tuna', null, array['olive oil'], 160, null) -- size estimated from a photo; the tin doesn't say
 ) as p (brand, name, species, subspecies, packings, size_g, barcode)
 join public.brands b on lower(b.name) = lower(p.brand)
 where not exists (
   select 1 from public.products x where x.brand_id = b.id and lower(x.name) = lower(p.name)
 );
 
--- The barcode and size of a tin already in the catalog (sold as "Lemon Herb Mussels").
-update public.products p
-   set barcode = '810981021150', size_g = coalesce(p.size_g, 120)
-  from public.brands b
- where b.id = p.brand_id and lower(b.name) = 'patagonia provisions'
-   and lower(p.name) = 'mussels in lemon herb olive oil'
-   and p.barcode is null
-   and not exists (select 1 from public.products x where x.barcode in ('810981021150', '0810981021150'));
+-- Sizes and barcodes for tins that are already in the catalog without them (including the
+-- Patagonia Provisions mussels, sold as "Lemon Herb Mussels"). Only fills in what's missing.
+update public.products x
+   set size_g = coalesce(x.size_g, v.size_g),
+       barcode = coalesce(x.barcode, case
+         when exists (select 1 from public.products y where y.barcode in (v.barcode, '0' || v.barcode)) then null
+         else v.barcode end)
+  from (values
+    ('Patagonia Provisions', 'Mussels in Lemon Herb Olive Oil', 120, '810981021150'),
+    ('Henry & Lisa''s', 'Wild Sardines in Spring Water', 120, '812410000590'),
+    ('Callipo', 'Light Tuna in Olive Oil', 160, null)
+  ) as v (brand, name, size_g, barcode)
+  join public.brands b on lower(b.name) = lower(v.brand)
+ where x.brand_id = b.id and lower(x.name) = lower(v.name)
+   and ((x.size_g is null and v.size_g is not null) or (x.barcode is null and v.barcode is not null));

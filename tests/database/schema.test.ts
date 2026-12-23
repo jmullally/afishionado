@@ -261,7 +261,9 @@ describe("§15 seed catalog", () => {
       Ekone: "747094200014",
       "Da Morgada": "5606286416129",
       Matiz: "832924005348",
+      "Henry & Lisa's": "812410000590",
     });
+    expect(rows.find((r) => r.brand === "Callipo")).toMatchObject({ species: "tuna", size_g: 160, barcode: null });
     expect(rows.find((r) => r.brand === "Ekone")).toMatchObject({ species: "oysters", packings: ["smoked"], size_g: 85 });
     await fresh.close();
   });
