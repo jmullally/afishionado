@@ -255,6 +255,7 @@ describe("§10 toasts", () => {
 describe("§11 reports", () => {
   it("DB-11.1 reports are filed as the caller (reporter defaults to auth.uid())", async () => {
     const [a, b] = await users(2);
+    await befriend(db, a, b);
     const c = await addCheckin(db, b, product, { visibility: "friends" });
     await asUser(db, a, (tx) => tx.query("insert into reports (checkin_id, reported_user, reason) values ($1, $2, 'rude')", [c, b]));
     const { rows } = await db.query<{ reporter: string }>("select reporter from reports where checkin_id = $1", [c]);
@@ -264,7 +265,7 @@ describe("§11 reports", () => {
     await asUser(db, a, (tx) => tx.query("insert into reports default values"));
   });
 
-  it("DB-11.2 nobody can read, change or delete reports through the API, not even the reporter", async () => {
+  it("DB-11.2 nobody but an admin can read or delete reports through the API, not even the reporter", async () => {
     const [a, b] = await users(2);
     await asUser(db, a, (tx) => tx.query("insert into reports (reported_user) values ($1)", [b]));
     expect(await q(db, a, "select * from reports")).toEqual([]);

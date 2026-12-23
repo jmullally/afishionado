@@ -78,11 +78,13 @@ async function FriendsFeed({ friends }: { friends: string[] }) {
     );
   }
 
-  // RLS returns only check-ins friends chose to share.
+  // RLS returns only check-ins friends chose to share. The visibility filter also keeps a friend's
+  // private check-in out when an admin can see it because it was reported.
   const { data } = await supabase
     .from("checkins")
     .select(CHECKIN_SELECT)
     .in("user_id", friends)
+    .eq("visibility", "friends")
     .order("created_at", { ascending: false })
     .limit(50);
   const checkins = await withPhotoUrls(supabase, (data ?? []) as Checkin[]);

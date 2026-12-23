@@ -46,9 +46,9 @@ beforeEach(() => {
 });
 
 describe("query", () => {
-  it("UI-4.1 lists up to 80 tins ordered by name, with no filters by default", async () => {
+  it("UI-4.1 lists up to 80 tins ordered by name, leaving out hidden tins, with no filters by default", async () => {
     await show();
-    expect(db.productCalls).toEqual([["select", "*, brand:brands(*)"], ["order", "name"], ["limit", 80]]);
+    expect(db.productCalls).toEqual([["select", "*, brand:brands(*)"], ["neq", "status", "rejected"], ["order", "name"], ["limit", 80]]);
     expect(db.brandCalls).toEqual([]);
   });
 

@@ -39,8 +39,9 @@ can refresh their counts.
 
 ## §2 Refreshing the catalog
 
-**OFF-2.1** All products are downloaded in pages of 1000 rows (`range(0, 999)`, `range(1000, 1999)`, …, ordered by
-`id`) until a page has fewer than 1000 rows. The user's check-ins and wishlist are paged the same way.
+**OFF-2.1** All products except hidden ones (`status` `rejected`, which admins can otherwise read) are
+downloaded in pages of 1000 rows (`range(0, 999)`, `range(1000, 1999)`, …, ordered by `id`) until a page has
+fewer than 1000 rows. The user's check-ins and wishlist are paged the same way.
 
 **OFF-2.2** Each saved tin has the product's `id`, `name`, brand name (`""` if it has no brand), `species`,
 `subspecies`, `packings` (the product's `packings` list, else its older single `packing` value as a one-item list,

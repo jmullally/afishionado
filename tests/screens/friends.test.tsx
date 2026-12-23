@@ -101,6 +101,13 @@ describe("SCR-16 someone's profile", () => {
     expect(formActionOf("Block")).toBe(`action:blockUser(${ANN})`);
   });
 
+  it("SCR-16.8 a stranger's check-ins never show, even ones RLS returns to an admin", async () => {
+    setClient({ user: ME, tables: { profiles: [profile(ANN, "Ann")], checkins: [checkin({ user_id: ANN, visibility: "friends" })] } });
+    await render(ANN);
+    expect(screen.queryByText("Recent check-ins")).toBeNull();
+    expect(document.querySelector('a[href^="/checkins/"]')).toBeNull();
+  });
+
   it("SCR-16.5 blocked: only Unblock, no check-ins and no note", async () => {
     setClient({ user: ME, tables: { profiles: [profile(ANN, "Ann")], blocks: [{ blocker: ME.id, blocked: ANN }] } });
     await render(ANN);
@@ -119,7 +126,8 @@ describe("SCR-16 someone's profile", () => {
       tables: {
         profiles: [profile(ANN, "Ann")],
         friendships: [friendship(ANN, ME.id, "accepted")],
-        checkins: [...shared, checkin({ user_id: BOB })],
+        // Ann's private check-in and Bob's are out even if RLS lets an admin see them (reported).
+        checkins: [...shared, checkin({ user_id: ANN, visibility: "private" }), checkin({ user_id: BOB })],
         toasts: [{ checkin_id: shared[21].id, user_id: ME.id }],
       },
     });

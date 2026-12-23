@@ -287,6 +287,7 @@ describe("OFF-2 refreshing the saved catalog", () => {
       [2000, 2999],
     ]);
     expect(args(productQueries[0], "order")).toEqual(["id"]);
+    expect(args(productQueries[0], "neq")).toEqual(["status", "rejected"]);
     expect(await getTins()).toHaveLength(2005);
   });
 

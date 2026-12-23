@@ -7,6 +7,7 @@ import { ExportButton } from "@/components/ExportButton";
 import { PageHeader } from "@/components/PageHeader";
 import { SignOutButton } from "@/components/SignOutButton";
 import { Stars } from "@/components/Stars";
+import { isAdmin } from "@/lib/admin";
 import { earnedBadges } from "@/lib/badges";
 import { getFriendships } from "@/lib/social";
 import { requireUser } from "@/lib/supabase/server";
@@ -15,11 +16,12 @@ import Loading from "../loading";
 
 async function MePageContent() {
   const { supabase, user } = await requireUser();
-  const [{ data: profile }, { data }, { count: wishCount }, friendships] = await Promise.all([
+  const [{ data: profile }, { data }, { count: wishCount }, friendships, admin] = await Promise.all([
     supabase.from("profiles").select("display_name, default_visibility").eq("id", user.id).maybeSingle(),
     supabase.from("checkins").select(CHECKIN_SELECT).eq("user_id", user.id),
     supabase.from("wishlist").select("product_id", { count: "exact", head: true }).eq("user_id", user.id),
     getFriendships(supabase, user.id),
+    isAdmin(supabase),
   ]);
   const checkins = (data ?? []) as Checkin[];
 
@@ -150,6 +152,13 @@ async function MePageContent() {
             </form>
           )}
         </section>
+
+        {admin && (
+          <Link href="/admin" className="card flex items-center justify-between p-4 hover:border-sea">
+            <span className="font-semibold">🛠️ Admin</span>
+            <span className="text-muted">›</span>
+          </Link>
+        )}
 
         <ExportButton />
 

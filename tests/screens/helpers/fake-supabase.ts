@@ -17,15 +17,49 @@ export type FakeOptions = {
   rpc?: Record<string, (args: Record<string, unknown>) => unknown>;
 };
 
+/** Splits on commas that are not inside parentheses. */
+function splitTop(expr: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of expr) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth--;
+    if (ch === "," && depth === 0) {
+      out.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  return cur ? [...out, cur] : out;
+}
+
+/** `%term%` → case-insensitive regex, like Postgres ilike. */
+const likeRegex = (pattern: string) => {
+  const body = pattern.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&").replace(/%/g, ".*");
+  return new RegExp("^" + body + "$", "i");
+};
+
+/** One `col.op.value` condition: eq, ilike or in.(a,b). */
+function parseCond(cond: string): Filter {
+  const [col, op, ...rest] = cond.split(".");
+  const val = rest.join(".");
+  if (op === "eq") return (row) => String(row[col]) === val;
+  if (op === "ilike") return (row) => row[col] != null && likeRegex(val).test(String(row[col]));
+  if (op === "in") {
+    const vals = val.replace(/^\(|\)$/g, "").split(",");
+    return (row) => vals.includes(String(row[col]));
+  }
+  throw new Error(`fake supabase: unsupported or() op ${op}`);
+}
+
+/** `and(a,b),and(c,d)` (the friendship shape) or a plain list `a,b,c`; any group matching passes. */
 function parseOr(expr: string): Filter {
-  const groups = [...expr.matchAll(/and\(([^)]*)\)/g)].map((m) =>
-    m[1].split(",").map((cond) => {
-      const [col, op, ...rest] = cond.split(".");
-      if (op !== "eq") throw new Error(`fake supabase: unsupported or() op ${op}`);
-      return { col, val: rest.join(".") };
-    }),
-  );
-  return (row) => groups.some((g) => g.every(({ col, val }) => String(row[col]) === val));
+  const groups = splitTop(expr).map((part) => {
+    const m = /^and\((.*)\)$/.exec(part);
+    const conds = (m ? m[1].split(",") : [part]).map(parseCond);
+    return (row: Row) => conds.every((c) => c(row));
+  });
+  return (row) => groups.some((g) => g(row));
 }
 
 class Query implements PromiseLike<{ data: unknown; count: number | null; error: null }> {
@@ -49,9 +83,20 @@ class Query implements PromiseLike<{ data: unknown; count: number | null; error:
     this.filters.push((r) => r[col] === val);
     return this;
   }
+  neq(col: string, val: unknown) {
+    this.log.filters.push(`neq:${col}=${String(val)}`);
+    this.filters.push((r) => r[col] !== val);
+    return this;
+  }
   in(col: string, vals: unknown[]) {
     this.log.filters.push(`in:${col}=${vals.join(",")}`);
     this.filters.push((r) => vals.includes(r[col]));
+    return this;
+  }
+  ilike(col: string, pattern: string) {
+    this.log.filters.push(`ilike:${col}=${pattern}`);
+    const re = likeRegex(pattern);
+    this.filters.push((r) => r[col] != null && re.test(String(r[col])));
     return this;
   }
   not(col: string, op: string, val: unknown) {
@@ -112,9 +157,11 @@ export function fakeSupabase(opts: FakeOptions) {
       queries.push(log);
       return new Query(opts.tables?.[table] ?? [], log);
     },
-    rpc(name: string, args: Record<string, unknown>) {
+    // Awaitable directly (`await supabase.rpc(...)`) or through maybeSingle().
+    rpc(name: string, args: Record<string, unknown> = {}) {
       const data = opts.rpc?.[name]?.(args) ?? null;
-      return { maybeSingle: async () => ({ data, error: null }) };
+      const result = Promise.resolve({ data, error: null });
+      return Object.assign(result, { maybeSingle: () => result });
     },
     storage: {
       from: () => ({

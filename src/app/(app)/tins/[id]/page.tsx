@@ -6,6 +6,7 @@ import { TinMark } from "@/components/Logo";
 import { PageHeader } from "@/components/PageHeader";
 import { Stars } from "@/components/Stars";
 import { WishlistButton } from "@/components/WishlistButton";
+import { isAdmin } from "@/lib/admin";
 import { fishSummary } from "@/lib/fish";
 import { withPhotoUrls } from "@/lib/photos";
 import { requireUser } from "@/lib/supabase/server";
@@ -16,7 +17,7 @@ async function TinPageContent({ params }: Pick<PageProps<"/tins/[id]">, "params"
   const { id } = await params;
   const { supabase, user } = await requireUser();
 
-  const [{ data: product }, { data: stats }, { data: mine }, { data: saved }] = await Promise.all([
+  const [{ data: product }, { data: stats }, { data: mine }, { data: saved }, admin] = await Promise.all([
     supabase.from("products").select(PRODUCT_SELECT).eq("id", id).maybeSingle<Product>(),
     supabase.rpc("product_stats", { p_product_id: id }).maybeSingle<{ avg_rating: number | null; checkin_count: number }>(),
     supabase
@@ -26,6 +27,7 @@ async function TinPageContent({ params }: Pick<PageProps<"/tins/[id]">, "params"
       .eq("user_id", user.id)
       .order("tried_on", { ascending: false }),
     supabase.from("wishlist").select("product_id").eq("user_id", user.id).eq("product_id", id).maybeSingle(),
+    isAdmin(supabase),
   ]);
   if (!product) notFound();
 
@@ -34,7 +36,17 @@ async function TinPageContent({ params }: Pick<PageProps<"/tins/[id]">, "params"
 
   return (
     <>
-      <PageHeader title="" back="/tins" />
+      <PageHeader
+        title=""
+        back="/tins"
+        action={
+          admin && (
+            <Link href={`/admin/tins/${product.id}`} className="text-sm font-semibold text-sea">
+              Edit
+            </Link>
+          )
+        }
+      />
       <section className="card mb-4 space-y-4 p-5">
         <div className="flex items-start gap-4">
           <TinMark className="h-16 w-16 shrink-0" />

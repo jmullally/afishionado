@@ -45,7 +45,7 @@ export type Call = [method: string, ...args: unknown[]];
 export function queryBuilder(result: unknown) {
   const calls: Call[] = [];
   const builder: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "order", "limit", "ilike", "or", "update", "insert", "delete", "in"]) {
+  for (const m of ["select", "eq", "neq", "order", "limit", "ilike", "or", "update", "insert", "delete", "in"]) {
     builder[m] = (...args: unknown[]) => {
       calls.push([m, ...args]);
       return builder;

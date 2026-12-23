@@ -5,9 +5,12 @@ Scope: the shared React components in `src/components/`, except `OfflineApp.tsx`
 `TinSearch`, `TinRow`, `CheckinCard`, `BadgeGrid`, `WishlistButton`, `ToastButton`, `ReportButton`,
 `AddFriendForm`, `FriendActions`, `InviteLink`, `DeleteCheckinButton`, `DeleteAccountButton`,
 `SignOutButton`, `SharePhotoButton`, `ShareCardButton`, `ExportButton`, `ScanButton`, `BarcodeScanner`,
-`LoginForm`, `BottomNav`, `PageHeader`, `Logo`, `NativeShell`.
+`LoginForm`, `BottomNav`, `PageHeader`, `Logo`, `NativeShell`, and the admin components in
+`src/components/admin/`: `TinEditForm`, `BrandEditForm`, `AdminButtons` (`HideTinButton`, `DeleteTinButton`,
+`MergeTinButton`, `DeleteBrandButton`, `MergeBrandForm`, `ReportActions`). `AdminTinRow` and `queries.ts` are
+covered through the admin screens (SCR-18).
 
-The components call server actions (`@/app/actions`, `@/app/social-actions`), the browser Supabase
+The components call server actions (`@/app/actions`, `@/app/social-actions`, `@/app/admin-actions`), the browser Supabase
 client, and helpers in `@/lib` (offline storage, native bridges, sharing, image resizing). This spec
 describes what the user sees and what each component passes to those boundaries. It does not cover
 how the boundaries behave.
@@ -135,7 +138,8 @@ while a required field is empty.
 
 `TinSearch` is an async server component.
 
-**UI-4.1** It queries `products` (with brand), ordered by name, with a limit of 80. If a fish is given,
+**UI-4.1** It queries `products` (with brand), leaving out hidden tins (`status` `rejected`, which admins
+can otherwise read), ordered by name, with a limit of 80. If a fish is given,
 it filters on `species`. If `kind` is a valid kind of that fish, it also filters on `subspecies`. Any
 other `kind` is ignored.
 
@@ -373,6 +377,52 @@ to that path. It shows `action` when one is given.
 **UI-11.5** `NativeShell` renders nothing. In the native app, it hooks up the Android back button once,
 ignoring any error. In a browser, it does nothing.
 
+## §12 Admin (`src/components/admin/`)
+
+Used by the admin screens (SCR-18). Every action button reads a pending label (e.g. "Deleting…") and is
+disabled while its action runs, and shows the `error` an action returns under the button.
+
+**UI-12.1** `TinEditForm` is prefilled from the tin: Brand (a select of the given brands, field `brand_id`),
+"Tin name" (required), Fish (every species), Kind (the fish's kinds, "Not sure" = none; blank when the saved kind
+isn't in the list), "Packed in" (the `PACKINGS` checkboxes, field `packings`), Size (grams, min 1, blank when
+unknown), Barcode, and "Shown to" (`approved` "Everyone" / `rejected` "Nobody (hidden)"; a pending tin starts as
+`approved`).
+
+**UI-12.2** As in AddTinForm, changing the fish clears the kind; the kind list is disabled for a fish with no
+kinds.
+
+**UI-12.3** "Save tin" submits every field to `updateTin(tinId, prevState, formData)` (useActionState). An
+`error` in the result is shown; `saved` shows "Saved.".
+
+**UI-12.4** `BrandEditForm`: "Brand name" (required, prefilled) and "Country (optional)"; "Save brand" submits
+`name` and `country` to `updateBrand(brandId, prevState, formData)`, showing an `error` or "Saved." like UI-12.3.
+
+**UI-12.5** `HideTinButton` reads "Hide tin" for a visible tin and "Show tin to everyone" for a hidden one, and
+calls `setTinHidden(id, !hidden)` without asking.
+
+**UI-12.6** `DeleteTinButton`: when the tin has check-ins, "Delete tin" is disabled with "This tin has N
+check-in(s), so it can't be deleted. Merge it into another tin or hide it instead." Otherwise it asks "Delete
+this tin for everyone? This can't be undone." and on confirm calls `deleteTin(id)`; cancelling does nothing.
+
+**UI-12.7** `MergeTinButton` ("Merge into this") asks `Merge this tin into "<brand> <name>"? …` and on confirm
+calls `mergeTins(fromId, intoId)`.
+
+**UI-12.8** `DeleteBrandButton`: disabled with "This brand has N tin(s), so it can't be deleted. Merge it into
+another brand instead." when the brand has tins; otherwise asks "Delete this brand? This can't be undone." and
+calls `deleteBrand(id)`.
+
+**UI-12.9** `MergeBrandForm`: "Merge into" lists every other brand (never the brand itself); "Merge brand" is
+disabled until one is chosen, then asks `Merge this brand into "<name>"? …` and calls `mergeBrands(fromId,
+intoId)`.
+
+**UI-12.10** `ReportActions` shows, in order, "Remove photo" (check-in with a photo), "Remove note" (check-in
+with a note), "Clear name" (reported person with a display name), "Delete check-in" (check-in still there) and
+always "Dismiss report".
+
+**UI-12.11** "Remove photo", "Remove note", "Clear name" and "Delete check-in" ask first and on confirm call
+`removeCheckinPhoto(checkinId)`, `removeCheckinNote(checkinId)`, `clearDisplayName(userId)` and
+`deleteReportedCheckin(checkinId)`; "Dismiss report" calls `dismissReport(reportId)` without asking.
+
 ## Traceability
 
 | Requirement | Test file(s) (in `tests/components/`) |
@@ -390,3 +440,4 @@ ignoring any error. In a browser, it does nothing.
 | UI-9.1 – UI-9.6 | scanner.test.tsx (camera, ZXing reader and native scanner mocked; the real camera and scanning are not automated) |
 | UI-10.1 – UI-10.8 | login-form.test.tsx |
 | UI-11.1 – UI-11.5 | display.test.tsx |
+| UI-12.1 – UI-12.11 | admin.test.tsx |

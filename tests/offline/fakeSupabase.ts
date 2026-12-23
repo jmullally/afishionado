@@ -30,7 +30,7 @@ export function fakeSupabase(opts: FakeOptions = {}) {
     const q: Query = { table, ops: [] };
     queries.push(q);
     const builder: Record<string, unknown> = {};
-    for (const m of ["select", "insert", "update", "delete", "eq", "order", "range", "maybeSingle", "single", "in"]) {
+    for (const m of ["select", "insert", "update", "delete", "eq", "neq", "order", "range", "maybeSingle", "single", "in"]) {
       builder[m] = (...args: unknown[]) => {
         q.ops.push([m, args]);
         return builder;

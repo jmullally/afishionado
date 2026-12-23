@@ -7,7 +7,8 @@ conditions), empty states, not-found handling, redirects, search parameters and 
 `src/app/(app)/`: `page.tsx` (diary), `tins/page.tsx`, `tins/[id]/page.tsx`, `tins/new/page.tsx`,
 `checkin/new/page.tsx`, `checkins/[id]/page.tsx`, `checkins/[id]/edit/page.tsx`, `scan/[code]/page.tsx`,
 `scan/[code]/link/page.tsx`, `photos/page.tsx`, `wishlist/page.tsx`, `me/page.tsx`, `friends/page.tsx`,
-`u/[id]/page.tsx`; `src/app/login/page.tsx`, `src/app/reset-password/page.tsx`, `src/app/welcome/page.tsx`,
+`u/[id]/page.tsx`, and the admin pages `admin/page.tsx`, `admin/tins/page.tsx`, `admin/tins/[id]/page.tsx`,
+`admin/brands/page.tsx`, `admin/brands/[id]/page.tsx`, `admin/reports/page.tsx`; `src/app/login/page.tsx`, `src/app/reset-password/page.tsx`, `src/app/welcome/page.tsx`,
 `src/app/setup/page.tsx`, `src/app/(legal)/layout.tsx`, `privacy/page.tsx`, `terms/page.tsx`.
 Not covered here: the offline screen, server actions, route handlers, `proxy.ts` (which decides when `/` serves
 `/welcome` and when `/setup` is shown), robots/sitemap/manifest, and the internals of the components the
@@ -93,7 +94,8 @@ non-zero.
 **SCR-3.8** `?view=friends` selects the Friends tab. With no accepted friends it shows `No friends yet`, an
 explanation, and `Add friends` → `/friends`.
 
-**SCR-3.9** The friends feed lists check-ins of accepted friends only (not the user's own), newest
+**SCR-3.9** The friends feed lists check-ins accepted friends shared (`visibility` `friends`; not the
+user's own, and not a friend's private check-in an admin can read because it was reported), newest
 `created_at` first, at most 50, each card showing the owner's display name (`Someone` when they have none).
 
 **SCR-3.10** With friends but nothing shared, the feed says `Your friends haven't shared any check-ins yet.`
@@ -123,6 +125,9 @@ string.
 
 **SCR-5.5** `Check in` links to `/checkin/new?product=<id>`; the want-to-try button is shown with `saved` true
 exactly when the tin is on the user's wishlist.
+
+**SCR-5.6** For an admin (`isAdmin`, i.e. the `is_admin` rpc answers true) the header shows `Edit`, linking to
+`/admin/tins/<id>`. Nobody else sees it.
 
 ## §6 Add a tin (`/tins/new`)
 
@@ -259,6 +264,8 @@ the update-display-name action, with the note `Friends see this name.`
 
 **SCR-14.10** At the bottom: the export button, the user's email, sign out and delete account.
 
+**SCR-14.11** For an admin, a `🛠️ Admin` link to `/admin` is shown above the export button. Nobody else sees it.
+
 ## §15 Friends (`/friends`)
 
 **SCR-15.1** Titled `Friends`, back → `/me`. The `Add friends` section shows the invite link
@@ -292,6 +299,9 @@ a `Badges` section with only the badges earned from shared check-ins, and `Recen
 
 **SCR-16.7** A friend who has shared nothing: `<name> hasn't shared any check-ins yet.` and `No badges yet.`
 
+**SCR-16.8** Check-ins are only asked for when the two are friends, and only shared ones; a stranger's
+check-ins never show, even ones RLS would return to an admin because they were reported.
+
 ## §17 Reset password (`/reset-password`)
 
 **SCR-17.1** Reached from the reset email (already signed in by the auth callback). Shows a home link
@@ -307,6 +317,61 @@ and refreshes.
 
 **SCR-17.5** While saving, the button reads `One moment…` and is disabled.
 
+## §18 Admin (`/admin/…`)
+
+Tools for the app's owner to fix bad data and act on reports. Admins are listed in `public.admins` (database
+spec); what each button does is in the server spec (`src/app/admin-actions.ts`) and the components spec (§12).
+Admin pages are never saved for offline use: the service worker only keeps `/offline` and build files (OFF-6).
+
+**SCR-18.1** Every admin page calls `requireAdmin()`: signed-out visitors are redirected to `/login`, and a
+signed-in user who is not an admin gets a 404. The page header is inside the data boundary, so nothing about
+the page shows before the check passes.
+
+**SCR-18.2** `/admin` is titled `Admin`, back → `/me`. It links to `/admin/tins` (`🥫 Tins`, the number of tins,
+plus ` · N hidden` when some have status `rejected`), `/admin/brands` (`🏷️ Brands`, the number of brands) and
+`/admin/reports` (`🚩 Open reports`, the number of reports). `Newest tins added by people` lists the 20 newest
+tins with `created_by` set (newest `created_at` first), each linking to its edit page with `Added <date>`; with
+none it says `Nobody has added a tin yet.`
+
+**SCR-18.3** `/admin/tins` is titled `Tins`, back → `/admin`. It lists every tin, hidden ones included (marked
+`Hidden`; status `pending` is marked `Pending`), sorted by brand then name, up to 200, each linking to
+`/admin/tins/<id>`, under `N tins, hidden ones included. Tap one to edit it.` The search form (field `q`,
+submitting to `/admin/tins`) matches tin name, fish or kind (case-insensitive, partial), brand name, or an exact
+barcode. With no match: `No tins match.`
+
+**SCR-18.4** `/admin/tins/[id]` is titled `Edit tin`, back → `/admin/tins`, with `View` → `/tins/<id>`. An
+unknown id is a 404. A summary shows brand, name and `N check-ins` (from `product_stats`, `1 check-in`
+singular), plus ` · Hidden from everyone` for a hidden tin. Below it is the tin edit form (UI-12.1), saving with
+`updateTin` bound to the tin's id, with every brand (A–Z) to choose from.
+
+**SCR-18.5** The `Hide` section offers hide / show for the tin's current state (UI-12.5). At the bottom, the delete
+button gets the tin's check-in count, so it is disabled when the tin has check-ins (UI-12.6).
+
+**SCR-18.6** `Merge into another tin` lists tins to merge this one into, each with `Merge into this` (UI-12.7):
+by default the brand's other tins (`Other <brand> tins:`), or with `?q=` (search form submitting to the same
+page) every tin matching as in SCR-18.3, up to 30. The tin itself is never offered. With none: `No other tins
+found.`
+
+**SCR-18.7** `/admin/brands` is titled `Brands`, back → `/admin`. It lists every brand A–Z with its country and
+`N tins` (`1 tin` singular), each linking to `/admin/brands/<id>`. `?q=` filters by brand name
+(case-insensitive, partial); with no match: `No brands match.`
+
+**SCR-18.8** `/admin/brands/[id]` is titled `Edit brand`, back → `/admin/brands`; an unknown id is a 404. It shows
+the brand edit form (UI-12.4) bound to the brand's id, a `N tins` section listing the brand's tins (hidden
+included) linking to their edit pages, `Merge into another brand` with every brand to choose from (UI-12.9), and
+the delete button with the brand's tin count (UI-12.8).
+
+**SCR-18.9** `/admin/reports` is titled `Reports`, back → `/admin`; with none it says `No open reports.` Each
+report, newest first, shows `<date> · reported by <name>` (`Someone` without a name), the reason (`No reason
+given.` when empty), `Reported person:` linking to `/u/<id>` (the report's `reported_user`, else the check-in's
+owner; `Someone (no name)` when they have no display name), and the reported check-in: the photo (signed URL),
+brand and tin name linking to the tin's edit page, the rating as stars and the note. Its action buttons
+(UI-12.10) are told the report, check-in and person ids and whether there is a photo, a note and a name.
+
+**SCR-18.10** A report whose check-in is gone still shows: `The check-in has been deleted.` (no `checkin_id`) or
+`The check-in can't be found.` (the row isn't readable), with only the actions that still apply (dismiss, and
+clear name when the person has one).
+
 ## Traceability
 
 | Requirement | Test file(s) (under `tests/screens/`) |
@@ -316,12 +381,14 @@ and refreshes.
 | SCR-2.1 – 2.6 | public.test.tsx |
 | SCR-3.1 – 3.11 | diary.test.tsx |
 | SCR-4.1, 5.1 – 5.5, 6.1 | tins.test.tsx |
+| SCR-5.6, 14.11 | admin.test.tsx |
 | SCR-7.1 – 7.3, 8.1 – 8.8, 9.1 – 9.2 | checkin.test.tsx |
 | SCR-10.1 – 10.6, 11.1 – 11.2 | scan.test.tsx |
 | SCR-12.1 – 12.2, 13.1 – 13.2 | photos-wishlist.test.tsx |
 | SCR-14.1 – 14.10 | me.test.tsx |
-| SCR-15.1 – 15.3, 16.1 – 16.7 | friends.test.tsx |
+| SCR-15.1 – 15.3, 16.1 – 16.8 | friends.test.tsx |
 | SCR-17.1 – 17.5 | reset-password.test.tsx |
+| SCR-18.1 – 18.10 | admin.test.tsx (the admin buttons are stubbed; their behaviour is UI-12) |
 
 Not automated: the streaming behaviour itself (the skeleton appearing while data loads) needs a real Next
 server; tests render each page to completion with `react-dom/static`'s `prerender` and check the finished

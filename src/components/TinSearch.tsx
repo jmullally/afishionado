@@ -30,7 +30,8 @@ export async function TinSearch({
   // Strip characters that have meaning in PostgREST filter strings.
   const term = q.replace(/[%,()*"\\]/g, " ").trim();
 
-  let query = supabase.from("products").select(PRODUCT_SELECT).order("name").limit(80);
+  // Hidden tins stay out of the catalog (admins could otherwise see them here).
+  let query = supabase.from("products").select(PRODUCT_SELECT).neq("status", "rejected").order("name").limit(80);
   if (species) query = query.eq("species", species);
   if (kind) query = query.eq("subspecies", kind);
   if (term) {
