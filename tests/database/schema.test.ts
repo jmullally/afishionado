@@ -224,21 +224,29 @@ describe("§4 products: 0006 backfill of existing tins", () => {
   });
 });
 
+/** GTIN check digit (EAN-8, UPC-A, EAN-13, GTIN-14), so a misread barcode can't slip into the seed. */
+function validCheckDigit(code: string) {
+  const digits = code.split("").map(Number);
+  const check = digits.pop()!;
+  const sum = digits.reverse().reduce((total, d, i) => total + d * (i % 2 ? 1 : 3), 0);
+  return (10 - (sum % 10)) % 10 === check;
+}
+
 describe("§15 seed catalog", () => {
-  it("DB-15.1 seeds 18 brands and 40 approved, shared tins", async () => {
+  it("DB-15.1 seeds 22 brands and 45 approved, shared tins", async () => {
     const fresh = await bootDb();
-    const { rows } = await fresh.query<{ brand: string; species: string; subspecies: string | null; packing: string | null; packings: string[]; status: string; created_by: string | null; barcode: string | null }>(
+    const { rows } = await fresh.query<{ brand: string; species: string; subspecies: string | null; packing: string | null; packings: string[]; status: string; created_by: string | null; barcode: string | null; size_g: number | null }>(
       "select b.name brand, p.* from products p join brands b on b.id = p.brand_id",
     );
     const brands = (await fresh.query<{ country: string | null; created_by: string | null }>("select country, created_by from brands")).rows;
-    expect(brands).toHaveLength(18);
+    expect(brands).toHaveLength(22);
     expect(brands.every((b) => b.country && b.created_by === null)).toBe(true);
-    expect(rows).toHaveLength(40);
-    expect(new Set(rows.map((r) => r.brand)).size).toBe(18);
+    expect(rows).toHaveLength(45);
+    expect(new Set(rows.map((r) => r.brand)).size).toBe(22);
     for (const r of rows) {
       expect(r.status).toBe("approved");
       expect(r.created_by).toBeNull();
-      expect(r.barcode).toBeNull();
+      if (r.barcode) expect(validCheckDigit(r.barcode)).toBe(true);
       expect(SPECIES as readonly string[]).toContain(r.species);
       if (r.subspecies) expect(kindsFor(r.species)).toContain(r.subspecies);
       expect(r.packings.length).toBeGreaterThan(0);
@@ -247,6 +255,14 @@ describe("§15 seed catalog", () => {
     }
     const ortiz = rows.find((r) => r.brand === "Ortiz" && r.species === "tuna");
     expect(ortiz).toMatchObject({ subspecies: "albacore", packings: ["olive oil"] });
+    // Only the tins photographed with a readable maker's barcode have one.
+    expect(Object.fromEntries(rows.filter((r) => r.barcode).map((r) => [r.brand, r.barcode]))).toEqual({
+      "Patagonia Provisions": "810981021150",
+      Ekone: "747094200014",
+      "Da Morgada": "5606286416129",
+      Matiz: "832924005348",
+    });
+    expect(rows.find((r) => r.brand === "Ekone")).toMatchObject({ species: "oysters", packings: ["smoked"], size_g: 85 });
     await fresh.close();
   });
 
@@ -260,6 +276,6 @@ describe("§15 seed catalog", () => {
   it("DB-15.3 seeded tins are readable by any signed-in user", async () => {
     const u = await createUser(db);
     const rows = await asUser(db, u, async (tx) => (await tx.query("select 1 from products where created_by is null")).rows);
-    expect(rows.length).toBeGreaterThanOrEqual(40);
+    expect(rows.length).toBeGreaterThanOrEqual(45);
   });
 });

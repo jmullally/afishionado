@@ -19,7 +19,11 @@ insert into public.brands (name, country) values
   ('Scout', 'Canada'),
   ('Tonnino', 'Italy'),
   ('Ati Manel', 'Portugal'),
-  ('Espinaler', 'Spain')
+  ('Espinaler', 'Spain'),
+  ('Henry & Lisa''s', 'USA'),
+  ('Ekone', 'USA'),
+  ('Da Morgada', 'Portugal'),
+  ('Callipo', 'Italy')
 on conflict do nothing;
 
 insert into public.products (brand_id, name, species, subspecies, packings)
@@ -70,3 +74,30 @@ join public.brands b on lower(b.name) = lower(p.brand)
 where not exists (
   select 1 from public.products x where x.brand_id = b.id and lower(x.name) = lower(p.name)
 );
+
+-- Tins added from photos of the packaging (December 2026), with sizes and barcodes where the box
+-- shows them. A barcode that another tin already has (e.g. linked from a scan) is left off.
+insert into public.products (brand_id, name, species, subspecies, packings, size_g, barcode)
+select b.id, p.name, p.species, p.subspecies, p.packings, p.size_g,
+       case when exists (select 1 from public.products x where x.barcode in (p.barcode, '0' || p.barcode))
+            then null else p.barcode end
+from (values
+  ('Henry & Lisa''s', 'Wild Sardines in Spring Water', 'sardines', null, array['water'], 120, null),
+  ('Ekone', 'Smoked Oysters Original', 'oysters', null, array['smoked'], 85, '747094200014'),
+  ('Da Morgada', 'Stuffed Calamari', 'squid', null, array['sunflower oil'], 120, '5606286416129'),
+  ('Matiz', 'Giant Calamari with White Beans & Paprika', 'squid', null, array['other'], 115, '832924005348'),
+  ('Callipo', 'Light Tuna in Olive Oil', 'tuna', null, array['olive oil'], null, null)
+) as p (brand, name, species, subspecies, packings, size_g, barcode)
+join public.brands b on lower(b.name) = lower(p.brand)
+where not exists (
+  select 1 from public.products x where x.brand_id = b.id and lower(x.name) = lower(p.name)
+);
+
+-- The barcode and size of a tin already in the catalog (sold as "Lemon Herb Mussels").
+update public.products p
+   set barcode = '810981021150', size_g = coalesce(p.size_g, 120)
+  from public.brands b
+ where b.id = p.brand_id and lower(b.name) = 'patagonia provisions'
+   and lower(p.name) = 'mussels in lemon herb olive oil'
+   and p.barcode is null
+   and not exists (select 1 from public.products x where x.barcode in ('810981021150', '0810981021150'));
