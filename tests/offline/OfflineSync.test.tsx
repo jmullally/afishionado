@@ -124,6 +124,9 @@ describe("OFF-5 keeping the phone in sync from the signed-in app", () => {
       window.dispatchEvent(new Event("online"));
     });
     await waitFor(() => expect(inserts()).toBe(1));
+    // Let that upload finish (it refreshes the page once it has) before queueing another: a sync
+    // asked for mid-upload joins the run in progress, which has already read the queue.
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
 
     await queueCheckin(pending({ id: "even-later" }));
     Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });

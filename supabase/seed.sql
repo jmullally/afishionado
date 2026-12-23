@@ -19,7 +19,11 @@ insert into public.brands (name, country) values
   ('Scout', 'Canada'),
   ('Tonnino', 'Italy'),
   ('Ati Manel', 'Portugal'),
-  ('Espinaler', 'Spain')
+  ('Espinaler', 'Spain'),
+  ('Henry & Lisa''s', 'USA'),
+  ('Ekone', 'USA'),
+  ('Da Morgada', 'Portugal'),
+  ('Callipo', 'Italy')
 on conflict do nothing;
 
 insert into public.products (brand_id, name, species, subspecies, packings)
@@ -70,3 +74,45 @@ join public.brands b on lower(b.name) = lower(p.brand)
 where not exists (
   select 1 from public.products x where x.brand_id = b.id and lower(x.name) = lower(p.name)
 );
+
+-- Tins added from photos of the packaging (December 2026), with sizes and barcodes where the box
+-- shows them. A barcode that another tin already has (e.g. linked from a scan) is left off.
+insert into public.products (brand_id, name, species, subspecies, packings, size_g, barcode)
+select b.id, p.name, p.species, p.subspecies, p.packings, p.size_g,
+       case when exists (select 1 from public.products x where x.barcode in (p.barcode, '0' || p.barcode))
+            then null else p.barcode end
+from (values
+  ('Henry & Lisa''s', 'Wild Sardines in Spring Water', 'sardines', null, array['water'], 120, '812410000590'),
+  ('Ekone', 'Smoked Oysters Original', 'oysters', 'pacific', array['smoked', 'sunflower oil'], 85, '747094200014'),
+  ('Da Morgada', 'Stuffed Calamari', 'squid', null, array['sunflower oil'], 120, '5606286416129'),
+  ('Matiz', 'Giant Calamari with White Beans & Paprika', 'squid', null, array['other'], 115, '832924005348'),
+  ('Callipo', 'Light Tuna in Olive Oil', 'tuna', null, array['olive oil'], 160, null) -- size estimated from a photo; the tin doesn't say
+) as p (brand, name, species, subspecies, packings, size_g, barcode)
+join public.brands b on lower(b.name) = lower(p.brand)
+where not exists (
+  select 1 from public.products x where x.brand_id = b.id and lower(x.name) = lower(p.name)
+);
+
+-- Sizes and barcodes for tins that are already in the catalog without them (including the
+-- Patagonia Provisions mussels, sold as "Lemon Herb Mussels"). Only fills in what's missing.
+update public.products x
+   set size_g = coalesce(x.size_g, v.size_g),
+       barcode = coalesce(x.barcode, case
+         when exists (select 1 from public.products y where y.barcode in (v.barcode, '0' || v.barcode)) then null
+         else v.barcode end)
+  from (values
+    ('Patagonia Provisions', 'Mussels in Lemon Herb Olive Oil', 120, '810981021150'),
+    ('Henry & Lisa''s', 'Wild Sardines in Spring Water', 120, '812410000590'),
+    ('Callipo', 'Light Tuna in Olive Oil', 160, null)
+  ) as v (brand, name, size_g, barcode)
+  join public.brands b on lower(b.name) = lower(v.brand)
+ where x.brand_id = b.id and lower(x.name) = lower(v.name)
+   and ((x.size_g is null and v.size_g is not null) or (x.barcode is null and v.barcode is not null));
+
+-- Ekone's box says Pacific oysters in sunflower oil. Corrects the row as first added (kind unknown,
+-- packed in smoked only), and leaves it alone if it has been edited since.
+update public.products x
+   set subspecies = 'pacific', packings = array['smoked', 'sunflower oil']
+  from public.brands b
+ where b.id = x.brand_id and lower(b.name) = 'ekone' and lower(x.name) = 'smoked oysters original'
+   and x.subspecies is null and x.packings = array['smoked'];

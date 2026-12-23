@@ -9,7 +9,7 @@ Log a tin, rate it with half-stars, add tasting notes and a photo, and keep a "w
 ## Features
 
 - Email/password accounts, with password reset by email
-- Catalog of 40 starter tins, searchable by brand, name, fish or kind, with filters by fish and then kind (e.g. tuna, then albacore)
+- Catalog of 45 starter tins, searchable by brand, name, fish or kind, with filters by fish and then kind (e.g. tuna, then albacore)
 - Each tin has its fish, an optional kind, and everything it is packed in (pick several, e.g. olive oil + tomato sauce + spicy)
 - Add a missing tin (it goes straight into the catalog)
 - Barcode scanning: scan a tin to find it (or look it up on Open Food Facts), and link a barcode to a catalog tin

@@ -233,8 +233,12 @@ the Storage API beforehand; see app-level spec.)
 
 ## §15 Seed catalog
 
-**DB-15.1** `seed.sql` adds 18 brands, each with a country, and 40 tins (at least one per brand).
-Every seeded tin is approved, has no creator and no barcode, uses a fish from `SPECIES`, a kind (if
+**DB-15.1** `seed.sql` adds 22 brands, each with a country, and 45 tins (at least one per brand).
+Every seeded tin is approved and has no creator. Most have no barcode; the five photographed with a
+readable maker's barcode carry it (Patagonia Provisions lemon herb mussels, Ekone smoked oysters,
+Da Morgada stuffed calamari, Matiz giant calamari, Henry & Lisa's wild sardines), each with a valid check digit. A barcode another
+tin already has is left off, so re-running the seed never breaks barcode uniqueness. Re-running it
+also fills in a missing size or barcode on those tins, and never overwrites one that is set. Every tin uses a fish from `SPECIES`, a kind (if
 any) from `SUBSPECIES` for that fish, and one or more packed-in values from `PACKINGS`
 (`src/lib/types.ts`); `packing` equals the first of `packings`. E.g. Ortiz "Bonito del Norte" is
 tuna / albacore / olive oil.
