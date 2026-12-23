@@ -89,7 +89,7 @@ export function DeleteTinButton({ id, checkinCount }: { id: string; checkinCount
     <ActionButton
       label="Delete tin"
       pendingLabel="Deleting…"
-      confirmText="Delete this tin for everyone? This can't be undone."
+      confirmText="Delete this tin for everyone? Anyone who wants to try it loses it from their list. This can't be undone."
       run={() => deleteTin(id)}
       className={danger}
     />

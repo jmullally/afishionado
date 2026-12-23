@@ -385,8 +385,8 @@ disabled while its action runs, and shows the `error` an action returns under th
 **UI-12.1** `TinEditForm` is prefilled from the tin: Brand (a select of the given brands, field `brand_id`),
 "Tin name" (required), Fish (every species), Kind (the fish's kinds, "Not sure" = none; blank when the saved kind
 isn't in the list), "Packed in" (the `PACKINGS` checkboxes, field `packings`), Size (grams, min 1, blank when
-unknown), Barcode, and "Shown to" (`approved` "Everyone" / `rejected` "Nobody (hidden)"; a pending tin starts as
-`approved`).
+unknown), Barcode, and "Shown to" (`approved` "Everyone" / `rejected` "Nobody (hidden)", starting at the tin's
+status; a pending tin also has `pending` "Only whoever added it (waiting for review)", so saving never publishes it).
 
 **UI-12.2** As in AddTinForm, changing the fish clears the kind; the kind list is disabled for a fish with no
 kinds.

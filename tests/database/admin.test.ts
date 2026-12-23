@@ -384,3 +384,44 @@ describe("§16 migration", () => {
     expect(rows[0].n).toBe(12);
   });
 });
+
+describe("§16 hidden tins, report privacy and toasts", () => {
+  it("DB-16.19 a hidden tin stays readable to people with a check-in of it they can see or on their wishlist, and to nobody else", async () => {
+    const [owner, friend, wisher, stranger] = await users(4);
+    await befriend(db, owner, friend);
+    const tin = await addProduct(db, { name: "Soon hidden" });
+    await addCheckin(db, owner, tin, { visibility: "friends" });
+    await db.query("insert into wishlist (user_id, product_id) values ($1, $2)", [wisher, tin]);
+    await db.query("update products set status = 'rejected' where id = $1", [tin]);
+    const sees = async (u: string) => (await q(db, u, "select 1 from products where id = $1", [tin])).length === 1;
+    expect(await sees(owner)).toBe(true);
+    expect(await sees(friend)).toBe(true);
+    expect(await sees(wisher)).toBe(true);
+    expect(await sees(stranger)).toBe(false);
+    // The diary join still has its tin.
+    expect(await q(db, owner, "select p.name from checkins c join products p on p.id = c.product_id where c.user_id = $1", [owner])).toEqual([
+      { name: "Soon hidden" },
+    ]);
+  });
+
+  it("DB-16.20 is_reported_checkin answers false to anyone but an admin", async () => {
+    const [owner, reporter] = await users(2);
+    const c = await addCheckin(db, owner, await addProduct(db));
+    await fileReport(reporter, c, owner);
+    expect(await q(db, admin, "select is_reported_checkin($1) r", [c])).toEqual([{ r: true }]);
+    expect(await q(db, reporter, "select is_reported_checkin($1) r", [c])).toEqual([{ r: false }]);
+    expect(await q(db, owner, "select is_reported_checkin($1) r", [c])).toEqual([{ r: false }]);
+  });
+
+  it("DB-16.21 toasts are only on your own or a friend's check-ins, so an admin can't toast or read toasts on a stranger's reported one", async () => {
+    const [owner, friend, reporter] = await users(3);
+    await befriend(db, owner, friend);
+    const c = await addCheckin(db, owner, await addProduct(db), { visibility: "friends" });
+    await q(db, friend, "insert into toasts (checkin_id) values ($1)", [c]);
+    await fileReport(reporter, c, owner);
+    expect(await canSee(admin, c)).toBe(true);
+    expect(await q(db, admin, "select 1 from toasts where checkin_id = $1", [c])).toEqual([]);
+    await expect(q(db, admin, "insert into toasts (checkin_id) values ($1)", [c])).rejects.toThrow(/row-level security/);
+    expect(await q(db, owner, "select user_id from toasts where checkin_id = $1", [c])).toEqual([{ user_id: friend }]);
+  });
+});

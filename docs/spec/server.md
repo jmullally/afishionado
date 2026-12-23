@@ -267,8 +267,8 @@ Anything else returns `{ error: "Size must be a number of grams above 0." }` and
 not 8–14 digits returns `{ error: "A barcode is 8 to 14 digits." }` and writes nothing (an admin's typo
 never silently removes a barcode).
 
-**SRV-14.8** `status` must be `approved` (shown) or `rejected` (hidden); it defaults to `approved` when
-missing. Any other value returns `{ error: "Pick whether the tin is shown or hidden." }`.
+**SRV-14.8** `status` must be `approved` (shown), `rejected` (hidden) or `pending` (kept waiting); it defaults
+to `approved` when missing. Any other value returns `{ error: "Pick whether the tin is shown or hidden." }`.
 
 **SRV-14.9** The tin is updated by `id` with `brand_id, name, species, subspecies, packings, size_g,
 barcode, status`. A unique violation (`23505`) returns

@@ -41,6 +41,17 @@ grant execute on function public.is_admin() to authenticated;
 
 -- Tins and brands --------------------------------------------------------------------------------
 
+-- A hidden tin stays readable to anyone with a check-in of it they can see (their own, or a friend's
+-- shared one) or with it on their wishlist, so hiding a tin never breaks someone's diary. It still
+-- drops out of catalog search, which only lists approved tins.
+drop policy if exists "people read tins in check-ins they can see" on public.products;
+create policy "people read tins in check-ins they can see"
+  on public.products for select to authenticated
+  using (
+    exists (select 1 from public.checkins c where c.product_id = products.id)
+    or exists (select 1 from public.wishlist w where w.product_id = products.id and w.user_id = auth.uid())
+  );
+
 drop policy if exists "admins read every tin" on public.products;
 create policy "admins read every tin"
   on public.products for select to authenticated using (public.is_admin());
@@ -246,7 +257,8 @@ stable
 security definer
 set search_path = ''
 as $$
-  select exists (select 1 from public.reports where checkin_id = p_checkin_id);
+  -- Answers only for admins, so nobody else can find out whether a check-in has been reported.
+  select public.is_admin() and exists (select 1 from public.reports where checkin_id = p_checkin_id);
 $$;
 
 revoke all on function public.is_reported_checkin(uuid) from public, anon;
@@ -334,3 +346,21 @@ $$;
 
 revoke all on function public.admin_clear_display_name(uuid) from public, anon;
 grant execute on function public.admin_clear_display_name(uuid) to authenticated;
+
+-- Toasts: only on your own check-ins or a friend's, so an admin can't toast (or read the toasts on)
+-- a stranger's check-in they can see only because it was reported.
+drop policy if exists "toasts on visible checkins are visible" on public.toasts;
+create policy "toasts on visible checkins are visible"
+  on public.toasts for select to authenticated
+  using (exists (
+    select 1 from public.checkins c
+    where c.id = checkin_id and (c.user_id = auth.uid() or public.are_friends(auth.uid(), c.user_id))
+  ));
+
+drop policy if exists "people toast checkins they can see" on public.toasts;
+create policy "people toast checkins they can see"
+  on public.toasts for insert to authenticated
+  with check (user_id = auth.uid() and exists (
+    select 1 from public.checkins c
+    where c.id = checkin_id and (c.user_id = auth.uid() or public.are_friends(auth.uid(), c.user_id))
+  ));

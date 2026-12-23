@@ -171,9 +171,14 @@ describe("§14 updateTin", () => {
     }
   });
 
-  it("SRV-14.8 accepts status approved or rejected (approved when missing) and rejects anything else", async () => {
+  it("SRV-14.8 accepts status approved, rejected or pending (approved when missing) and rejects anything else", async () => {
     await updateTin("p1", {}, tinForm({ status: "rejected" }));
     expect(tinUpdate().status).toBe("rejected");
+
+    fake = reset();
+    admin();
+    await updateTin("p1", {}, tinForm({ status: "pending" }));
+    expect(tinUpdate().status).toBe("pending");
 
     fake = reset();
     admin();
@@ -184,7 +189,7 @@ describe("§14 updateTin", () => {
 
     fake = reset();
     admin();
-    expect(await updateTin("p1", {}, tinForm({ status: "pending" }))).toEqual({ error: "Pick whether the tin is shown or hidden." });
+    expect(await updateTin("p1", {}, tinForm({ status: "public" }))).toEqual({ error: "Pick whether the tin is shown or hidden." });
     expect(work()).toEqual([]);
   });
 

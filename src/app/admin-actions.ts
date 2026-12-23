@@ -34,7 +34,7 @@ export async function updateTin(id: string, _prev: AdminFormState, form: FormDat
   if (!brand_id || !name || !species) return { error: "Brand, name and species are required." };
   if (sizeText && !(Number.isFinite(sizeRaw) && sizeRaw > 0)) return { error: "Size must be a number of grams above 0." };
   if (barcodeText && !barcode) return { error: "A barcode is 8 to 14 digits." };
-  if (status !== "approved" && status !== "rejected") return { error: "Pick whether the tin is shown or hidden." };
+  if (status !== "approved" && status !== "rejected" && status !== "pending") return { error: "Pick whether the tin is shown or hidden." };
   const size_g = sizeText ? Math.round(sizeRaw) : null;
 
   const { error } = await supabase

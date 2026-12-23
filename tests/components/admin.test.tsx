@@ -83,9 +83,9 @@ describe("TinEditForm", () => {
     expect(screen.getByLabelText("Shown to")).toHaveValue("rejected");
   });
 
-  it("UI-12.1 a visible (or pending) tin starts as shown to everyone; missing size/barcode are blank", () => {
+  it("UI-12.1 a pending tin keeps its status (offered only for pending tins); missing size/barcode are blank", () => {
     render(<TinEditForm tin={makeProduct({ status: "pending", size_g: null, barcode: null })} brands={brands} />);
-    expect(screen.getByLabelText("Shown to")).toHaveValue("approved");
+    expect(screen.getByLabelText("Shown to")).toHaveValue("pending");
     expect(screen.getByLabelText(/Size/)).toHaveValue(null);
     expect(screen.getByLabelText("Barcode")).toHaveValue("");
     expect(screen.getByLabelText(/Kind/)).toHaveValue("");
@@ -195,7 +195,7 @@ describe("tin buttons", () => {
     render(<DeleteTinButton id="tin-1" checkinCount={0} />);
     confirmSpy.mockReturnValueOnce(false);
     await user.click(screen.getByRole("button", { name: "Delete tin" }));
-    expect(confirmSpy).toHaveBeenCalledWith("Delete this tin for everyone? This can't be undone.");
+    expect(confirmSpy).toHaveBeenCalledWith("Delete this tin for everyone? Anyone who wants to try it loses it from their list. This can't be undone.");
     expect(actions.deleteTin).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Delete tin" }));
     await waitFor(() => expect(actions.deleteTin).toHaveBeenCalledWith("tin-1"));

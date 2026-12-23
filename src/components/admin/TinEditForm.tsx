@@ -128,8 +128,10 @@ export function TinEditForm({ tin, brands }: { tin: Product; brands: Pick<Brand,
 
       <label className="block space-y-1.5">
         <span className="text-sm font-semibold">Shown to</span>
-        <select name="status" defaultValue={tin.status === "rejected" ? "rejected" : "approved"} className="field">
+        <select name="status" defaultValue={tin.status} className="field">
           <option value="approved">Everyone</option>
+          {/* Only offered for a tin that is already waiting, so saving never publishes it by accident. */}
+          {tin.status === "pending" && <option value="pending">Only whoever added it (waiting for review)</option>}
           <option value="rejected">Nobody (hidden)</option>
         </select>
       </label>

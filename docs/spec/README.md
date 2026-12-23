@@ -7,7 +7,7 @@ automated test that names its ID. Change the spec and the tests together.
 | Area | Spec | Prefix | Requirements | Tests |
 |---|---|---|---|---|
 | Domain rules: fish, kinds and packings, badges, dates, barcodes, friends, photos, sharing, share cards, native shell | [domain.md](domain.md) | DOM- | 89 | `tests/domain/` |
-| Database: tables, constraints, triggers, functions, row-level security, photo storage, seed catalog, admin | [database.md](database.md) | DB- | 79 | `tests/database/` |
+| Database: tables, constraints, triggers, functions, row-level security, photo storage, seed catalog, admin | [database.md](database.md) | DB- | 82 | `tests/database/` |
 | Server: server actions, sign-in gate (proxy), email-link routes, Supabase clients, robots/sitemap/manifest, admin actions | [server.md](server.md) | SRV- | 91 | `tests/server/` |
 | UI components: forms, star rating, search, scanner, sharing, export, friends and moderation buttons, admin forms | [components.md](components.md) | UI- | 87 | `tests/components/` |
 | Screens: every page, what it shows and reads, empty states, redirects and navigation, admin pages | [screens.md](screens.md) | SCR- | 91 | `tests/screens/` |

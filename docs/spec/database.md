@@ -180,7 +180,7 @@ unknown emails return nothing.
 **DB-10.1** `toasts` is keyed by (`checkin_id`, `user_id`); one toast per person per check-in;
 `user_id` defaults to the caller and must be the caller.
 
-**DB-10.2** A user can toast only a check-in they can see (their own, or a friend's shared one).
+**DB-10.2** A user can toast only a check-in they can see (their own, or a friend's shared one; see DB-16.21).
 
 **DB-10.3** Toasts are visible to a user exactly when the check-in is visible to them (e.g. they
 disappear for friends when the owner makes the check-in private).
@@ -335,6 +335,17 @@ found`). The lock makes a check-in added meanwhile wait, so none is lost to the 
 tins (hidden ones included), else returns `false`. It raises for non-admins (`Only admins can delete
 brands`) and a missing brand (`Brand not found`).
 
+**DB-16.19** A hidden (or pending) tin stays readable to anyone who can see a check-in of it (their own, or
+a friend's shared one) or has it on their wishlist, so hiding a tin never breaks a diary, feed or export.
+Nobody else can read it.
+
+**DB-16.20** `is_reported_checkin` answers `false` to anyone but an admin, so nobody else can tell whether
+a check-in has been reported.
+
+**DB-16.21** Toasts can be read and added only on the person's own check-ins or a friend's (replacing the
+"check-ins you can see" rule of §10), so an admin can't toast, or read toasts on, a stranger's check-in
+they can see only because it was reported.
+
 ## Fixed bugs
 
 These three holes were found by the tests on 2026-12-16 and closed by
@@ -383,4 +394,4 @@ The descriptions below are kept as the record of what each test guards against.
 | DB-13.1 – DB-13.5 | tests/database/storage-account.test.ts |
 | DB-14.1, DB-14.2 | tests/database/storage-account.test.ts |
 | DB-15.1 – DB-15.3 | tests/database/schema.test.ts |
-| DB-16.1 – DB-16.18 | tests/database/admin.test.ts |
+| DB-16.1 – DB-16.21 | tests/database/admin.test.ts |
