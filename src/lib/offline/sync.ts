@@ -153,7 +153,12 @@ export async function refreshCatalog(supabase: SupabaseClient, userId: string) {
 
   const [products, mine, wanted, profile] = await Promise.all([
     fetchAll<ProductRow>((a, b) =>
-      supabase.from("products").select("id, name, species, subspecies, packings, packing, barcode, brand:brands(name)").order("id").range(a, b),
+      supabase
+        .from("products")
+        .select("id, name, species, subspecies, packings, packing, barcode, brand:brands(name)")
+        .neq("status", "rejected") // hidden tins stay out (admins could otherwise see them)
+        .order("id")
+        .range(a, b),
     ),
     fetchAll<MineRow>((a, b) =>
       supabase

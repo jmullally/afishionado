@@ -49,6 +49,16 @@ export type Checkin = {
   thumb_url?: string | null;
 };
 
+/** A report filed against a friend's check-in. checkin_id is null once the check-in is deleted. */
+export type Report = {
+  id: string;
+  reporter: string;
+  checkin_id: string | null;
+  reported_user: string | null;
+  reason: string | null;
+  created_at: string;
+};
+
 export const SPECIES = [
   "sardines",
   "mackerel",

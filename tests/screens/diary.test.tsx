@@ -96,13 +96,15 @@ describe("SCR-3 diary home", () => {
   });
 
   it("SCR-3.9 friends feed shows friends' check-ins (newest created first) with owner names, not mine", async () => {
-    const a = checkin({ user_id: ANN, created_at: "2026-12-01T00:00:00Z", product: product({ name: "Ann tin" }) });
-    const b = checkin({ user_id: BOB, created_at: "2026-12-05T00:00:00Z", product: product({ name: "Bob tin" }) });
+    const a = checkin({ user_id: ANN, visibility: "friends", created_at: "2026-12-01T00:00:00Z", product: product({ name: "Ann tin" }) });
+    const b = checkin({ user_id: BOB, visibility: "friends", created_at: "2026-12-05T00:00:00Z", product: product({ name: "Bob tin" }) });
     const mine = checkin({ product: product({ name: "My tin" }) });
+    // A friend's private check-in that RLS let through (an admin sees reported ones) stays out.
+    const secret = checkin({ user_id: ANN, visibility: "private", product: product({ name: "Secret tin" }) });
     setClient({
       user: ME,
       tables: {
-        checkins: [a, b, mine],
+        checkins: [a, b, mine, secret],
         friendships: [friendship(ME.id, ANN, "accepted"), friendship(BOB, ME.id, "accepted")],
         profiles: [profile(ANN, "Ann"), profile(BOB, null)],
       },
@@ -112,6 +114,7 @@ describe("SCR-3 diary home", () => {
     expect(cards()[1].textContent).toContain("Ann");
     expect(cards()[0].textContent).toContain("Someone");
     expect(screen.queryByText("My tin")).toBeNull();
+    expect(screen.queryByText("Secret tin")).toBeNull();
   });
 
   it("SCR-3.10 friends feed empty state when friends have shared nothing", async () => {

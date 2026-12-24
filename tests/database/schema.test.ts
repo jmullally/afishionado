@@ -17,7 +17,7 @@ async function brandId(name = "Ortiz") {
 }
 
 describe("§1 migrations and environment", () => {
-  it("DB-1.1 migrations 0001–0007 are applied in order, then the seed", async () => {
+  it("DB-1.1 migrations 0001–0008 are applied in order, then the seed", async () => {
     expect(migrationFiles()).toEqual([
       "0001_init.sql",
       "0002_photo_thumbnails.sql",
@@ -26,6 +26,7 @@ describe("§1 migrations and environment", () => {
       "0005_delete_account.sql",
       "0006_subspecies_and_packings.sql",
       "0007_social_policy_fixes.sql",
+      "0008_admin.sql",
     ]);
     const { n } = await one<{ n: number }>("select count(*)::int n from products");
     expect(n).toBeGreaterThan(0);
@@ -37,7 +38,7 @@ describe("§1 migrations and environment", () => {
        where n.nspname = 'public' and c.relkind = 'r' order by 1`,
     );
     expect(rows.map((r) => r.relname)).toEqual([
-      "blocks", "brands", "checkins", "friendships", "products", "profiles", "reports", "toasts", "wishlist",
+      "admins", "blocks", "brands", "checkins", "friendships", "products", "profiles", "reports", "toasts", "wishlist",
     ]);
     expect(rows.every((r) => r.relrowsecurity)).toBe(true);
   });
@@ -47,6 +48,8 @@ describe("§1 migrations and environment", () => {
       const rows = await asAnon(db, async (tx) => (await tx.query(`select * from public.${t}`)).rows);
       expect(rows, t).toEqual([]);
     }
+    // The API roles hold only select on admins, and anon not even that.
+    await expect(asAnon(db, (tx) => tx.query("select * from public.admins"))).rejects.toThrow(/permission denied/);
     await expect(asAnon(db, (tx) => tx.query("insert into public.brands (name) values ('Anon Brand')"))).rejects.toThrow();
     for (const call of [
       "select public.product_stats(gen_random_uuid())",
@@ -54,6 +57,13 @@ describe("§1 migrations and environment", () => {
       "select public.are_friends(gen_random_uuid(), gen_random_uuid())",
       "select public.find_profile_by_email('a@b.c')",
       "select public.delete_my_account()",
+      "select public.is_admin()",
+      "select public.is_reported_checkin(gen_random_uuid())",
+      "select public.admin_merge_products(gen_random_uuid(), gen_random_uuid())",
+      "select public.admin_merge_brands(gen_random_uuid(), gen_random_uuid())",
+      "select public.admin_delete_product(gen_random_uuid())",
+      "select public.admin_delete_brand(gen_random_uuid())",
+      "select public.admin_clear_display_name(gen_random_uuid())",
     ]) {
       await expect(asAnon(db, (tx) => tx.query(call)), call).rejects.toThrow(/permission denied/);
     }

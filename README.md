@@ -20,6 +20,7 @@ Log a tin, rate it with half-stars, add tasting notes and a photo, and keep a "w
 - Profile stats (check-in count, top tins, a breakdown by fish) and badges
 - Friends: add by email or invite link, a friends feed, toasts on check-ins, mutual friends; each check-in is "Friends" or "Only me"
 - Block people and report check-ins
+- Admin pages for the owner: edit, hide, merge or delete tins and brands, and act on reports (remove a photo or note, delete a check-in, clear a display name)
 - Offline mode: the catalog and your history are saved on the phone, and check-ins made offline upload later
 - Download your diary (with photos) as a zip, and delete your account from inside the app
 
@@ -30,10 +31,17 @@ Check-ins are only visible to you, or to your accepted friends when you share th
 ### 1. Supabase project
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, then paste and run each file in `supabase/migrations/` in order (`0001_init.sql`, `0002_…`, and so on, through `0007_social_policy_fixes.sql`).
+2. Open **SQL Editor**, then paste and run each file in `supabase/migrations/` in order (`0001_init.sql`, `0002_…`, and so on, through `0008_admin.sql`).
 3. Run `supabase/seed.sql` the same way to load the starter catalog.
 4. Under **Authentication → Sign In / Providers → Email**, either keep **Confirm email** on (users get a link) or turn it off so sign-up is instant. Turning it off is easiest for a private hobby app.
 5. Under **Authentication → URL Configuration**, set **Site URL** and the redirect URLs (see Deploy below).
+6. Make yourself an admin. Sign up in the app first, then run this in the **SQL Editor** with your email:
+
+   ```sql
+   insert into public.admins (user_id) select id from auth.users where email = 'you@example.com';
+   ```
+
+   An **Admin** link then appears on your profile page (`/me`), and an **Edit** link on each tin's page. The app has no way to make someone an admin; only the SQL Editor can. Remove a row from `admins` the same way to take it away.
 
 ### 2. Run locally
 
@@ -105,6 +113,6 @@ android/, ios/        Capacitor store apps (built by .github/workflows/apps.yml)
 
 ## Toward a public launch
 
-- **Moderation:** new tins go straight into the catalog (`products.status` defaults to `'approved'`). Change the default to `'pending'`, then approve tins in the Supabase table editor or build an admin screen. Reports land in the `reports` table, and there's no screen to review them yet.
+- **Moderation:** new tins go straight into the catalog (`products.status` defaults to `'approved'`). Admins fix, hide, merge or delete them at `/admin`, and handle reports at `/admin/reports`. To review tins before anyone sees them, change the default to `'pending'` (the admin pages don't have an approval queue yet).
 - **Store apps:** see [docs/store-launch.md](docs/store-launch.md). If you add Google sign-in, App Store rules also require Sign in with Apple.
 - **Ideas for later:** where-to-buy.

@@ -1,7 +1,8 @@
 # Server: actions, sign-in gate, auth routes and metadata
 
 **Scope.** Everything that runs on the server outside page components: the server actions in
-`src/app/actions.ts` and `src/app/social-actions.ts`; the request gate in `src/proxy.ts`; the
+`src/app/actions.ts`, `src/app/social-actions.ts` and `src/app/admin-actions.ts`; the admin gate in
+`src/lib/admin.ts`; the request gate in `src/proxy.ts`; the
 email-link routes `src/app/auth/callback/route.ts` and `src/app/auth/confirm/route.ts`; the Supabase
 client factories `src/lib/supabase/server.ts` and `src/lib/supabase/client.ts`; the metadata routes
 `src/app/robots.ts`, `src/app/sitemap.ts`, `src/app/manifest.ts` and `src/app/opengraph-image.tsx`; and
@@ -230,12 +231,118 @@ fallback fonts.
 
 **SRV-13.2** Cache Components and the React Compiler are enabled.
 
+## §14 Admin
+
+The app's owner (an "admin", listed in `public.admins`) can fix tins and brands and act on reports. The
+gate is `src/lib/admin.ts`; the actions are in `src/app/admin-actions.ts`. The database decides who is an
+admin and what an admin may touch (see the database spec); this section describes what the server asks
+it to do.
+
+### The gate
+
+**SRV-14.1** `isAdmin(supabase)` calls the RPC `is_admin` and returns true only when it answers `true`.
+An error, or any other answer, counts as not an admin.
+
+**SRV-14.2** `requireAdmin()` runs `requireUser()` (so a signed-out visitor is redirected to `/login`
+without the admin check), then calls Next's `notFound()` when the user is not an admin. For an admin it
+returns `{ supabase, user }`.
+
+**SRV-14.3** Every admin action starts with `requireAdmin()`. A non-admin (including one whose admin
+check fails) gets a 404 and nothing beyond the admin check is read or written: no storage call, no
+refresh. A signed-out caller is redirected to `/login` as in SRV-1.5.
+
+**SRV-14.4** Every admin action that changes something refreshes the whole app (admin pages, the
+catalog, tin pages, feeds and diaries), once. Nothing is refreshed when an action refuses or fails.
+
+### Tins
+
+**SRV-14.5** `updateTin(id, prevState, form)` trims `brand_id`, `name` and `species`; if any is empty it
+returns `{ error: "Brand, name and species are required." }` and writes nothing. The kind
+(`subspecies`) and `packings` are cleaned as in SRV-4.2 and SRV-4.3.
+
+**SRV-14.6** An empty `size_g` clears the size. A finite number above 0 is stored rounded to whole grams.
+Anything else returns `{ error: "Size must be a number of grams above 0." }` and writes nothing.
+
+**SRV-14.7** An empty `barcode` clears the barcode. Otherwise it is normalised as in SRV-4.5; one that is
+not 8–14 digits returns `{ error: "A barcode is 8 to 14 digits." }` and writes nothing (an admin's typo
+never silently removes a barcode).
+
+**SRV-14.8** `status` must be `approved` (shown), `rejected` (hidden) or `pending` (kept waiting); it defaults
+to `approved` when missing. Any other value returns `{ error: "Pick whether the tin is shown or hidden." }`.
+
+**SRV-14.9** The tin is updated by `id` with `brand_id, name, species, subspecies, packings, size_g,
+barcode, status`. A unique violation (`23505`) returns
+`{ error: "Another tin in the catalog already has this barcode." }`; a foreign-key violation (`23503`)
+returns `{ error: "That brand no longer exists." }`; any other error returns its message. On success
+the app is refreshed and `{ saved: true }` is returned.
+
+**SRV-14.10** `setTinHidden(id, hidden)` sets the tin's `status` to `rejected` when `hidden`, otherwise
+`approved`, and refreshes the app.
+
+**SRV-14.11** `deleteTin(id)` calls the RPC `admin_delete_product({ p_id })`, which locks the tin and
+deletes it only when no user has a check-in on it (deleting a tin cascades its check-ins, and an admin's
+row access cannot see strangers' check-ins). A `false` answer returns
+`{ error: "This tin has check-ins, so it can't be deleted. Merge it into another tin or hide it instead." }`;
+an RPC error (e.g. "Tin not found") returns `{ error: <database message> }`. Either way nothing is
+refreshed and there is no redirect.
+
+**SRV-14.12** A `true` answer refreshes the app and redirects the admin to `/admin/tins`.
+
+**SRV-14.13** `mergeTins(fromId, intoId)` returns `{ error: "Pick a tin to merge into." }` when either id
+is empty and `{ error: "A tin can't be merged into itself." }` when they are equal, without calling the
+database. Otherwise it calls the RPC `admin_merge_products({ p_from, p_into })` (which moves check-ins
+and wishlist entries and deletes the first tin). A failure returns `{ error: <database message> }`,
+including the database's refusal to merge into a hidden tin ("Unhide the tin you are merging into
+first"); on
+success the app is refreshed and the admin is redirected to `/admin/tins/<intoId>`.
+
+### Brands
+
+**SRV-14.14** `updateBrand(id, prevState, form)` trims `name` and `country` (a blank country is stored as
+null). An empty name returns `{ error: "A brand needs a name." }` and writes nothing. A unique violation
+(`23505`, names are unique ignoring case) returns
+`{ error: "Another brand already has this name. Merge them instead." }`; any other error returns its
+message. On success the app is refreshed and `{ saved: true }` is returned.
+
+**SRV-14.15** `deleteBrand(id)` calls the RPC `admin_delete_brand({ p_id })`, which locks the brand and
+deletes it only when it has no tins, hidden ones included (deleting a brand cascades its tins). A
+`false` answer returns
+`{ error: "This brand still has tins, so it can't be deleted. Merge it into another brand instead." }`;
+an RPC error (e.g. "Brand not found") returns `{ error: <database message> }`. Either way nothing is
+refreshed and there is no redirect.
+
+**SRV-14.16** A `true` answer refreshes the app and redirects the admin to `/admin/brands`.
+
+**SRV-14.17** `mergeBrands(fromId, intoId)` validates like SRV-14.13 (`"Pick a brand to merge into."`,
+`"A brand can't be merged into itself."`), then calls the RPC `admin_merge_brands({ p_from, p_into })`.
+A failure returns `{ error: <database message> }`; on success the app is refreshed and the admin is
+redirected to `/admin/brands/<intoId>`.
+
+### Reports
+
+**SRV-14.18** `removeCheckinPhoto(checkinId)` looks up the check-in's `photo_path` and `thumb_path`; if
+the check-in can't be seen (gone, or not reported) it does nothing. Otherwise the photo and thumbnail
+(whichever are set) are removed from `checkin-photos` in one call **before** both paths are set to null:
+the storage policy finds the photo through those paths. If storage refuses, the paths are kept (so it
+can be retried) and nothing is refreshed. A check-in without a photo makes no storage call.
+
+**SRV-14.19** `removeCheckinNote(checkinId)` sets the check-in's `note` to null and refreshes the app.
+
+**SRV-14.20** `deleteReportedCheckin(checkinId)` looks the check-in up as in SRV-14.18, removes its photo
+files first, then deletes the row and refreshes the app. If storage refuses, the check-in is kept. Its
+reports stay, with no check-in. It does not redirect.
+
+**SRV-14.21** `clearDisplayName(userId)` calls the RPC `admin_clear_display_name({ p_user_id })` (the
+database allows it only for someone who has been reported) and refreshes the app.
+
+**SRV-14.22** `dismissReport(reportId)` deletes the report and refreshes the app.
+
 ## Traceability
 
 | Requirement | Test file(s) |
 | --- | --- |
 | SRV-1.1 – SRV-1.4, SRV-1.6 | tests/server/supabase-clients.test.ts |
-| SRV-1.5 | tests/server/supabase-clients.test.ts, tests/server/actions.test.ts, tests/server/social-actions.test.ts |
+| SRV-1.5 | tests/server/supabase-clients.test.ts, tests/server/actions.test.ts, tests/server/social-actions.test.ts, tests/server/admin-actions.test.ts |
 | SRV-2.1 – SRV-2.3 | tests/server/actions.test.ts |
 | SRV-3.1 – SRV-3.3 | tests/server/actions.test.ts |
 | SRV-4.1 – SRV-4.9 | tests/server/actions.test.ts |
@@ -250,3 +357,5 @@ fallback fonts.
 | SRV-11.3 | tests/server/auth-routes.test.ts |
 | SRV-12.1 – SRV-12.5 | tests/server/metadata.test.ts |
 | SRV-13.1 – SRV-13.2 | tests/server/metadata.test.ts |
+| SRV-14.1 – SRV-14.2 | tests/server/admin.test.ts |
+| SRV-14.3 – SRV-14.22 | tests/server/admin-actions.test.ts |

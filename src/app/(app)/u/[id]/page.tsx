@@ -21,13 +21,18 @@ async function ProfileContent({ params }: Pick<PageProps<"/u/[id]">, "params">) 
   if (!profile) notFound();
   const relationship = await getRelationship(supabase, user.id, id);
 
-  // RLS only returns check-ins they've shared with friends, and only if we are friends.
-  const { data } = await supabase
-    .from("checkins")
-    .select(CHECKIN_SELECT)
-    .eq("user_id", id)
-    .order("tried_on", { ascending: false })
-    .order("created_at", { ascending: false });
+  // RLS only returns check-ins they've shared with friends, and only if we are friends. Asking for
+  // exactly that also keeps out reported check-ins an admin could otherwise see here.
+  const { data } =
+    relationship === "friends"
+      ? await supabase
+          .from("checkins")
+          .select(CHECKIN_SELECT)
+          .eq("user_id", id)
+          .eq("visibility", "friends")
+          .order("tried_on", { ascending: false })
+          .order("created_at", { ascending: false })
+      : { data: [] };
   const shared = (data ?? []) as Checkin[];
   const recent = await withPhotoUrls(supabase, shared.slice(0, 20));
   const toasts = await getToasts(supabase, user.id, recent.map((c) => c.id));
